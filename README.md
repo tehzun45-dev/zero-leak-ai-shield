@@ -1,0 +1,48 @@
+# Zero-Leak AI Shield
+
+Modern B2B SaaS website and interactive product simulator for **Zero-Leak AI Shield** — a privacy-first Chrome extension that detects and masks sensitive company data locally before it ever reaches ChatGPT, Claude, or Gemini.
+
+## Features
+
+- **Hero & Navigation** — Enterprise dark navy (`#0f172a`) hero with electric blue (`#38bdf8`) accents, trust badges, responsive mobile drawer, and inline prompt-protection preview.
+- **Interactive Live Product Simulator** — Mock ChatGPT / Claude / Gemini window with:
+  - One-click sample leaks (*Client Invoice & Email*, *Source Code & API Key*, *Internal Project*)
+  - Real-time 100% client-side detection (emails, phone numbers, invoice IDs, currency amounts, API keys, and custom blocklist terms)
+  - Floating warning banner with **Mask Now**, **Undo**, and **Send & See Reply** actions
+  - Side-by-side **Claude / AI Raw Reply (`0 Real Data`)** vs. **What You See on Screen (`Restored in RAM`)** comparison with **Copy Restored Draft** and **Show User View Only** toggle
+  - Live **Leaks Prevented Today** counter and **Local Token Vault**
+  - **Custom Company Blocklist** toggle with add/remove terms (default: `Project Apollo`)
+- **How It Works** — 3-step rollout flow plus a 3-column **Claude Round-Trip** showcase.
+- **Privacy Architecture** — On-device data flow boundary diagram and protection categories.
+- **Pricing** — Monthly / Annual toggle across Solo, Team, and Enterprise with an interactive demo License Key checkout modal.
+- **FAQ & Footer** — Accessible accordion and closing CTA footer.
+
+## Run Locally
+
+No build tools or package installs required.
+
+### Option 1: Direct open
+Open `index.html` directly in Chrome, Edge, Safari, or Firefox.
+
+### Option 2: Local HTTP server (recommended for clipboard copy)
+```bash
+# Python 3
+python3 -m http.server 8080
+
+# or Node.js
+npx serve .
+```
+
+Then open `http://localhost:8080`.
+
+## Project Structure
+
+```
+zero-leak-ai-shield/
+├── index.html   # Semantic 6-section markup & inline Lucide SVG icons
+├── styles.css   # Responsive enterprise design system (Vanilla CSS)
+├── app.js       # Client-side detector, masker, vault, round-trip reply & UI logic
+└── README.md
+```
+
+> **Note:** All detection, masking, vault restoration, and checkout license key generation run strictly in the browser as an interactive demo — no data is sent to any server.

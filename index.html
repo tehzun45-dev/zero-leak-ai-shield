@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zero-Leak AI Shield — Prevent Sensitive Data Leaks in ChatGPT, Claude &amp; Gemini</title>
+  <meta
+    name="description"
+    content="A 100% local Chrome extension that automatically detects and masks client emails, financials, API keys, and internal project names before they ever reach ChatGPT, Claude, or Gemini."
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%230f172a' stroke='%2338bdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ===================================================================
+       Section 1: Navigation Bar & Hero (#0f172a)
+       =================================================================== -->
+  <header class="site-header" id="top">
+    <div class="container nav-inner">
+      <a href="#top" class="brand" aria-label="Zero-Leak AI Shield Home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </span>
+        <span>Zero-Leak AI Shield</span>
+      </a>
+
+      <nav aria-label="Primary Navigation">
+        <ul class="nav-links">
+          <li><a href="#simulator">Live Demo</a></li>
+          <li><a href="#how-it-works">How It Works</a></li>
+          <li><a href="#security">Protection</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="#simulator" class="btn btn-secondary-dark btn-sm">Try Live Demo</a>
+        <a href="#pricing" class="btn btn-primary btn-sm">Buy Team License</a>
+      </div>
+
+      <button
+        type="button"
+        class="mobile-menu-btn"
+        id="mobileMenuBtn"
+        aria-label="Toggle navigation menu"
+        aria-expanded="false"
+        aria-controls="mobileDrawer"
+      >
+        <svg id="menuIconOpen" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" x2="20" y1="6" y2="6"/>
+          <line x1="4" x2="20" y1="12" y2="12"/>
+          <line x1="4" x2="20" y1="18" y2="18"/>
+        </svg>
+        <svg id="menuIconClose" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+          <path d="M18 6 6 18"/>
+          <path d="m6 6 12 12"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
+    <ul class="mobile-drawer-links">
+      <li><a href="#simulator">Live Demo</a></li>
+      <li><a href="#how-it-works">How It Works</a></li>
+      <li><a href="#security">Protection</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+    <div class="mobile-drawer-actions">
+      <a href="#simulator" class="btn btn-secondary-dark">Try Live Demo</a>
+      <a href="#pricing" class="btn btn-primary">Buy Team License</a>
+    </div>
+  </div>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <h1>Let Your Team Use AI. Never Leak Company Data.</h1>
+          <p class="hero-subheadline">
+            A 100% local browser extension that automatically detects and masks client emails, financials, API keys, and internal project names before they ever reach ChatGPT, Claude, or Gemini.
+          </p>
+          <div class="hero-ctas">
+            <a href="#simulator" class="btn btn-primary btn-lg">
+              Try Live Demo
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14"/>
+                <path d="m12 5 7 7-7 7"/>
+              </svg>
+            </a>
+            <a href="#pricing" class="btn btn-secondary-dark btn-lg">Buy Team License</a>
+          </div>
+          <div class="trust-badges">
+            <div class="trust-badge">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="16" height="16" x="4" y="4" rx="2"/>
+                <rect width="6" height="6" x="9" y="9" rx="1"/>
+                <path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/>
+              </svg>
+              <span>100% Local Processing</span>
+            </div>
+            <div class="trust-badge">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+              <span>Zero Server Data Retention</span>
+            </div>
+            <div class="trust-badge">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>
+              </svg>
+              <span>Installs in 30 Seconds</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="hero-visual" aria-label="Example prompt protection preview">
+          <div class="hero-window-bar">
+            <div class="window-dots" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <div class="hero-ext-pill">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+              </svg>
+              Shield Active · On-Device
+            </div>
+          </div>
+          <div class="hero-window-body">
+            <div class="hero-flow-card">
+              <div class="hero-flow-label blocked">
+                <span>Intercepted Before Send</span>
+                <span>3 Leaks Found</span>
+              </div>
+              <p class="hero-code-line">
+                Email <span class="redacted-mark">priya.sharma@acmecorp.com</span> about the <span class="redacted-mark">$45,000</span> quote for <span class="redacted-mark">Project Apollo</span>.
+              </p>
+            </div>
+            <div class="hero-arrow-divider">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14"/>
+                <path d="m19 12-7 7-7-7"/>
+              </svg>
+              <span>Masked locally in browser RAM (&lt; 2 ms)</span>
+            </div>
+            <div class="hero-flow-card">
+              <div class="hero-flow-label safe">
+                <span>Delivered to AI</span>
+                <span>Safe to Send</span>
+              </div>
+              <p class="hero-code-line">
+                Email <span class="safe-token">[EMAIL_1]</span> about the <span class="safe-token">[AMOUNT_1]</span> quote for <span class="safe-token">[PROJECT_1]</span>.
+              </p>
+            </div>
+            <div class="hero-metrics-bar">
+              <div class="hero-metric">
+                <strong>0 bytes</strong>
+                <span>Sent to our servers</span>
+              </div>
+              <div class="hero-metric">
+                <strong>&lt; 2 ms</strong>
+                <span>Local scan latency</span>
+              </div>
+              <div class="hero-metric">
+                <strong>MV3</strong>
+                <span>Chrome sandboxed</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         Section 2: Interactive Live Product Simulator
+         =================================================================== -->
+    <section class="section section-muted" id="simulator">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Interactive Product Demo</span>
+          <h2>Test Zero-Leak AI Shield right here</h2>
+          <p>
+            Load a realistic company leak below — or type your own email, phone number, dollar figure, API key, or confidential codename. Every check runs locally inside your browser tab.
+          </p>
+        </div>
+
+        <div class="simulator-layout">
+          <div class="sim-primary">
+            <!-- One-Click Sample Leak Buttons -->
+            <div class="sample-bar" role="group" aria-label="Load sample leak prompts">
+              <span class="sample-bar-label">Load Sample Leak:</span>
+              <button type="button" class="sample-btn" id="sampleBtnInvoice" data-sample="invoice">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="20" height="16" x="2" y="4" rx="2"/>
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                </svg>
+                Client Invoice &amp; Email
+              </button>
+              <button type="button" class="sample-btn" id="sampleBtnKey" data-sample="apikey">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="7.5" cy="15.5" r="5.5"/>
+                  <path d="m21 2-9.6 9.6"/>
+                  <path d="m15.5 7.5 3 3L22 7l-3-3"/>
+                </svg>
+                Source Code &amp; API Key
+              </button>
+              <button type="button" class="sample-btn" id="sampleBtnProject" data-sample="project">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
+                </svg>
+                Internal Project
+              </button>
+              <button type="button" class="sample-clear-btn" id="sampleClearBtn">Clear</button>
+            </div>
+
+            <!-- Realistic Mock AI Window -->
+            <div class="mock-browser" id="mockBrowser">
+              <div class="mock-chrome-bar">
+                <div class="mock-chrome-left">
+                  <div class="mock-dots" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                  </div>
+                  <div class="ai-tabs" role="tablist" aria-label="Mock AI assistant">
+                    <button type="button" class="ai-tab active" role="tab" aria-selected="true" data-ai="chatgpt">ChatGPT</button>
+                    <button type="button" class="ai-tab" role="tab" aria-selected="false" data-ai="claude">Claude</button>
+                    <button type="button" class="ai-tab" role="tab" aria-selected="false" data-ai="gemini">Gemini</button>
+                  </div>
+                </div>
+                <div class="ext-active-chip">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+                    <path d="m9 12 2 2 4-4"/>
+                  </svg>
+                  Shield Monitoring Locally
+                </div>
+              </div>
+
+              <div class="mock-chat-body">
+                <div class="mock-thread-header">
+                  <div class="mock-model-label">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                    </svg>
+                    <span id="mockModelName">ChatGPT · New Chat</span>
+                  </div>
+                  <span class="mock-url-hint" id="mockUrlHint">chatgpt.com</span>
+                </div>
+
+                <div class="mock-transcript" id="mockTranscript">
+                  <div class="mock-empty-hint" id="mockEmptyHint">
+                    Click a <strong>Load Sample Leak</strong> button above or paste your own prompt below. Zero-Leak AI Shield masks sensitive fields locally, sends only safe tokens to the AI, and restores the real values back on your screen when the AI replies.
+                    <div class="empty-hint-actions">
+                      <button type="button" class="btn btn-dark btn-sm" id="seeClaudeRoundtripBtn">
+                        See Claude Response &amp; Restore Example
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Sleek Floating Warning / Safe Banner Inside Mock Window -->
+                <div class="shield-banner-slot">
+                  <div class="shield-banner hidden" id="shieldBanner" role="status" aria-live="polite">
+                    <div class="shield-banner-content">
+                      <div class="shield-banner-title" id="shieldBannerTitle"></div>
+                      <div class="shield-banner-sub" id="shieldBannerSub"></div>
+                    </div>
+                    <div class="shield-banner-actions" id="shieldBannerActions"></div>
+                  </div>
+                </div>
+
+                <!-- Mock Prompt Input Box -->
+                <div class="mock-composer" id="mockComposer">
+                  <label for="promptInput" class="sr-only">Mock AI prompt input</label>
+                  <textarea
+                    id="promptInput"
+                    class="mock-textarea"
+                    placeholder="Message ChatGPT… (try typing an email, API key, $ amount, or Project Apollo)"
+                    spellcheck="false"
+                  ></textarea>
+                  <div class="mock-composer-footer">
+                    <div class="detected-chips" id="detectedChips">
+                      <span class="detected-chip neutral">No sensitive data detected yet</span>
+                    </div>
+                    <button
+                      type="button"
+                      class="send-prompt-btn"
+                      id="sendPromptBtn"
+                      title="Simulate sending prompt to AI"
+                      aria-label="Send prompt"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m5 12 7-7 7 7"/>
+                        <path d="M12 19V5"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <p class="sim-footnote">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M12 16v-4"/>
+                <path d="M12 8h.01"/>
+              </svg>
+              Zero network calls are made during detection or masking. Try clicking the Send arrow before masking to see interception in action.
+            </p>
+          </div>
+
+          <!-- Right Telemetry & Custom Blocklist Rail -->
+          <aside class="sim-rail" aria-label="Security counter and custom blocklist">
+            <div class="rail-card counter-card">
+              <div class="counter-label">
+                <span>Leaks Prevented Today</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+                  <path d="m9 12 2 2 4-4"/>
+                </svg>
+              </div>
+              <div class="counter-value-row">
+                <span class="counter-value tabular" id="leaksCounter">142</span>
+                <span class="counter-delta tabular" id="sessionDelta">+0 this session</span>
+              </div>
+              <p class="counter-sub">
+                Interactive demo counter — increments immediately each time you mask sensitive data.
+              </p>
+            </div>
+
+            <div class="rail-card">
+              <div class="rail-card-header">
+                <div class="rail-card-title">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                    <path d="M12 8v4"/>
+                    <path d="M12 16h.01"/>
+                  </svg>
+                  Custom Company Blocklist
+                </div>
+                <label class="switch" aria-label="Toggle custom company blocklist">
+                  <input type="checkbox" id="blocklistToggle" checked />
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+              <p class="rail-card-desc">
+                Flag internal codenames, client accounts, or unreleased products in real time.
+              </p>
+              <div class="blocklist-controls" id="blocklistControls">
+                <form class="blocklist-form" id="blocklistForm">
+                  <label for="blocklistInput" class="sr-only">Add blocklist term</label>
+                  <input
+                    type="text"
+                    id="blocklistInput"
+                    class="blocklist-input"
+                    placeholder="e.g. Project Zephyr"
+                    maxlength="48"
+                  />
+                  <button type="submit" class="btn btn-dark btn-sm">Add</button>
+                </form>
+                <div class="blocklist-tags" id="blocklistTags"></div>
+              </div>
+            </div>
+
+            <div class="rail-card">
+              <div class="rail-card-header">
+                <div class="rail-card-title">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+                  </svg>
+                  Local Token Vault
+                </div>
+                <span class="mono" style="font-size:11px;color:var(--gray-500)">RAM only</span>
+              </div>
+              <p class="rail-card-desc">
+                Originals never leave your tab. Restore them in one click after the AI replies.
+              </p>
+              <div class="vault-list" id="vaultList">
+                <div class="vault-empty">Mask a prompt to inspect the local token map.</div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         Section 3: How It Works (3-Step Flow)
+         =================================================================== -->
+    <section class="section section-white" id="how-it-works">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">How It Works</span>
+          <h2>Roll out company-wide AI protection in minutes</h2>
+          <p>
+            No proxy servers, no SSL certificates to manage, and zero changes to how your employees use their favorite AI tools.
+          </p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card">
+            <div class="step-top">
+              <span class="step-num">STEP 01</span>
+              <span class="step-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="20" height="14" x="2" y="5" rx="2"/>
+                  <line x1="2" x2="22" y1="10" y2="10"/>
+                </svg>
+              </span>
+            </div>
+            <h3>Click to Subscribe</h3>
+            <p>
+              Buy a Solo or Team license and get an instant License Key delivered straight to your inbox in under 10 seconds — no discovery calls or procurement delays.
+            </p>
+          </article>
+
+          <article class="step-card">
+            <div class="step-top">
+              <span class="step-num">STEP 02</span>
+              <span class="step-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" x2="12" y1="15" y2="3"/>
+                </svg>
+              </span>
+            </div>
+            <h3>Install &amp; Activate in Chrome</h3>
+            <p>
+              Add Zero-Leak AI Shield to Chrome (or push via Google Workspace / MDM), paste your License Key, and load your custom blocklist of client names and codenames.
+            </p>
+          </article>
+
+          <article class="step-card">
+            <div class="step-top">
+              <span class="step-num">STEP 03</span>
+              <span class="step-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+                  <path d="m9 12 2 2 4-4"/>
+                </svg>
+              </span>
+            </div>
+            <h3>Use AI Safely — Automatically</h3>
+            <p>
+              Prompts are scanned locally in browser memory before leaving the page. Employees mask sensitive fields in one click and restore originals safely after the AI replies.
+            </p>
+          </article>
+        </div>
+
+        <div class="roundtrip-showcase" id="roundtripExample">
+          <div class="roundtrip-header">
+            <div>
+              <h3>See the Full Round-Trip: What Claude Sends Back vs. What You See</h3>
+              <p>Claude never sees real client details — yet you get a complete, ready-to-send draft right in your browser.</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="tryClaudeInSimBtn">
+              Try This Live in Simulator →
+            </button>
+          </div>
+          <div class="roundtrip-grid">
+            <div class="rt-card">
+              <div class="rt-step-label">
+                <span>1. What Claude Receives</span>
+                <span class="reply-pane-badge safe">0 Leaks</span>
+              </div>
+              <div class="rt-body">
+                &ldquo;Draft a follow-up to <span class="inline-token">[EMAIL_1]</span> regarding invoice <span class="inline-token">[INVOICE_1]</span> for <span class="inline-token">[AMOUNT_1]</span> and call her at <span class="inline-token">[PHONE_1]</span>.&rdquo;
+              </div>
+              <div class="rt-foot">Masked locally before leaving Chrome</div>
+            </div>
+
+            <div class="rt-card">
+              <div class="rt-step-label">
+                <span>2. Claude&rsquo;s Raw Reply</span>
+                <span class="reply-pane-badge safe">Tokens Only</span>
+              </div>
+              <div class="rt-body">
+                &ldquo;<strong>Subject:</strong> Follow-up on <span class="inline-token">[INVOICE_1]</span><br /><br />Hi, checking in regarding <span class="inline-token">[INVOICE_1]</span> for <span class="inline-token">[AMOUNT_1]</span>. I&rsquo;ll also follow up at <span class="inline-token">[PHONE_1]</span> or <span class="inline-token">[EMAIL_1]</span>.&rdquo;
+              </div>
+              <div class="rt-foot">Sent from claude.ai with zero real PII</div>
+            </div>
+
+            <div class="rt-card rt-user">
+              <div class="rt-step-label">
+                <span>3. What You See Back</span>
+                <span class="reply-pane-badge local">Restored in RAM</span>
+              </div>
+              <div class="rt-body">
+                &ldquo;<strong>Subject:</strong> Follow-up on <span class="inline-restored">#INV-8842</span><br /><br />Hi, checking in regarding <span class="inline-restored">#INV-8842</span> for <span class="inline-restored">$45,000</span>. I&rsquo;ll also follow up at <span class="inline-restored">+1-415-555-0192</span> or <span class="inline-restored">priya.sharma@acmecorp.com</span>.&rdquo;
+              </div>
+              <div class="rt-foot">Swapped back instantly on your device · Ready to copy</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="supported-strip" aria-label="Supported AI platforms">
+          <span class="supported-label">Works natively on</span>
+          <span class="supported-item">ChatGPT</span>
+          <span class="supported-item">Claude</span>
+          <span class="supported-item">Google Gemini</span>
+          <span class="supported-item">Perplexity</span>
+          <span class="supported-item">Microsoft Copilot</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         Section 4: Zero-Server Architecture & What Gets Protected
+         =================================================================== -->
+    <section class="section section-muted" id="security">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Privacy Architecture</span>
+          <h2>Your data never touches our servers. Literally.</h2>
+          <p>
+            Unlike cloud DLP gateways that decrypt and store every employee prompt, Zero-Leak AI Shield executes entirely inside your browser's isolated Manifest V3 sandbox.
+          </p>
+        </div>
+
+        <div class="arch-grid">
+          <div class="arch-diagram" aria-label="Local-only data processing architecture diagram">
+            <div class="arch-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+              Data Flow Boundary
+            </div>
+
+            <div class="arch-boundary">
+              <span class="arch-boundary-badge">100% On-Device · Employee Browser RAM</span>
+
+              <div class="arch-node">
+                <span class="arch-node-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                  </svg>
+                </span>
+                <div>
+                  <strong>1. Employee Pastes Draft Prompt</strong>
+                  <span>Contains real emails, keys, amounts, or codenames</span>
+                </div>
+              </div>
+
+              <div class="arch-connector">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>
+                </svg>
+                <span>Real-time local scan</span>
+              </div>
+
+              <div class="arch-node">
+                <span class="arch-node-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+                    <path d="m9 12 2 2 4-4"/>
+                  </svg>
+                </span>
+                <div>
+                  <strong>2. Local Masker &amp; Ephemeral Vault</strong>
+                  <span>Swaps values with tokens like [EMAIL_1] &amp; [API_KEY_1]</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="arch-connector" style="color:var(--success-text);">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>
+              </svg>
+              <span>Only sanitized tokens cross the network</span>
+            </div>
+
+            <div class="arch-node arch-node-cloud">
+              <span class="arch-node-icon" aria-hidden="true" style="background:rgba(56,189,248,0.16)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+                </svg>
+              </span>
+              <div>
+                <strong>3. ChatGPT / Claude / Gemini</strong>
+                <span>Zero PII, zero credentials, zero confidential terms received</span>
+              </div>
+            </div>
+
+            <div class="arch-zero-row">
+              <div>
+                <strong>0</strong>
+                <span>External proxy hops</span>
+              </div>
+              <div>
+                <strong>0</strong>
+                <span>Stored prompt logs</span>
+              </div>
+              <div>
+                <strong>100%</strong>
+                <span>Reversible locally</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="categories-grid">
+            <article class="cat-card">
+              <span class="cat-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                  <circle cx="9" cy="7" r="4"/>
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+              </span>
+              <h3>Client PII &amp; Contact Data</h3>
+              <p>Automatically masks emails, international phone numbers, SSNs, and customer identifiers across every prompt.</p>
+              <span class="cat-example">[EMAIL_1] · [PHONE_1]</span>
+            </article>
+
+            <article class="cat-card">
+              <span class="cat-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" x2="12" y1="2" y2="22"/>
+                  <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                </svg>
+              </span>
+              <h3>Financials &amp; Invoices</h3>
+              <p>Keeps deal values, salaries, invoice numbers, and card numbers out of third-party model prompts.</p>
+              <span class="cat-example">[AMOUNT_1] · [INVOICE_1]</span>
+            </article>
+
+            <article class="cat-card">
+              <span class="cat-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="16 18 22 12 16 6"/>
+                  <polyline points="8 6 2 12 8 18"/>
+                </svg>
+              </span>
+              <h3>API Keys &amp; Source Secrets</h3>
+              <p>Catches OpenAI, AWS, GitHub, Stripe, and bearer tokens before engineers paste stack traces for debugging.</p>
+              <span class="cat-example">[API_KEY_1] · [TOKEN_1]</span>
+            </article>
+
+            <article class="cat-card">
+              <span class="cat-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
+                </svg>
+              </span>
+              <h3>Custom Company Blocklist</h3>
+              <p>Define your own M&amp;A codenames, board topics, proprietary acronyms, and VIP client accounts in seconds.</p>
+              <span class="cat-example">[PROJECT_1] · [TERM_1]</span>
+            </article>
+          </div>
+        </div>
+
+        <div class="alignment-strip">
+          <div class="alignment-item">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>GDPR Data Minimization Friendly</span>
+          </div>
+          <div class="alignment-item">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>SOC 2 Ready Governance Controls</span>
+          </div>
+          <div class="alignment-item">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Chrome Manifest V3 Sandboxed</span>
+          </div>
+          <div class="alignment-item">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>No Browser History Permissions</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         Section 5: Transparent Pricing
+         =================================================================== -->
+    <section class="section section-white" id="pricing">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Simple Pricing</span>
+          <h2>Protect your entire team for less than one coffee per seat</h2>
+          <p>
+            Start immediately with an instant License Key. Upgrade, add seats, or cancel anytime with zero lock-in.
+          </p>
+        </div>
+
+        <div class="billing-toggle-wrap">
+          <span class="billing-label" id="billingMonthlyLabel">Monthly</span>
+          <label class="switch" aria-label="Toggle annual billing">
+            <input type="checkbox" id="billingToggle" checked />
+            <span class="switch-slider"></span>
+          </label>
+          <span class="billing-label active" id="billingAnnualLabel">Annual</span>
+          <span class="save-badge">Save 20%</span>
+        </div>
+
+        <div class="pricing-grid">
+          <article class="pricing-card">
+            <div class="pricing-top-row">
+              <h3 class="plan-name">Solo</h3>
+            </div>
+            <p class="plan-desc">For founders, consultants, lawyers, and independent operators.</p>
+            <div class="plan-price-row">
+              <span class="plan-price" id="soloPrice">$9</span>
+              <span class="plan-period">/ month</span>
+            </div>
+            <p class="plan-billing-note" id="soloNote">Billed annually ($108 / year)</p>
+            <ul class="plan-features">
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>1 Chrome license (up to 2 devices)</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>All PII, financial &amp; API key detectors</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Custom blocklist (up to 50 terms)</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Local reversible token vault</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>ChatGPT, Claude &amp; Gemini protection</span>
+              </li>
+            </ul>
+            <button type="button" class="btn btn-outline" data-plan="solo">Buy Solo License</button>
+          </article>
+
+          <article class="pricing-card featured">
+            <div class="pricing-top-row">
+              <h3 class="plan-name">Team</h3>
+              <span class="plan-badge">Most Popular</span>
+            </div>
+            <p class="plan-desc">For growing companies deploying safe AI across departments.</p>
+            <div class="plan-price-row">
+              <span class="plan-price" id="teamPrice">$12</span>
+              <span class="plan-period">/ seat / month</span>
+            </div>
+            <p class="plan-billing-note" id="teamNote">Minimum 5 seats · Billed annually</p>
+            <ul class="plan-features">
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Everything in Solo, plus unlimited blocklist terms</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Shared company blocklist policy export (JSON)</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Silent rollout via Google Workspace &amp; MDM</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Centralized seat &amp; License Key management</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Priority email &amp; Slack support</span>
+              </li>
+            </ul>
+            <button type="button" class="btn btn-primary" data-plan="team">Buy Team License</button>
+          </article>
+
+          <article class="pricing-card">
+            <div class="pricing-top-row">
+              <h3 class="plan-name">Enterprise</h3>
+            </div>
+            <p class="plan-desc">For regulated teams with 100+ seats and custom compliance needs.</p>
+            <div class="plan-price-row">
+              <span class="plan-price">Custom</span>
+            </div>
+            <p class="plan-billing-note">Annual invoice &amp; PO billing available</p>
+            <ul class="plan-features">
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Custom regex rule packs for internal IDs</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>SSO / SCIM license provisioning</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Security architecture packet &amp; custom DPA</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Enforced hard-block policy (prevent unmasked sends)</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Dedicated onboarding &amp; SLA</span>
+              </li>
+            </ul>
+            <button type="button" class="btn btn-outline" data-plan="enterprise">Contact Sales</button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         Section 6: FAQ & Executive Footer
+         =================================================================== -->
+    <section class="section section-muted" id="faq">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">FAQ</span>
+          <h2>Common questions from CEOs &amp; security leads</h2>
+        </div>
+
+        <div class="faq-list" id="faqList">
+          <div class="faq-item open">
+            <button type="button" class="faq-trigger" aria-expanded="true">
+              <span>Does Zero-Leak AI Shield ever send our prompts to your servers?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="faq-panel">
+              Never. All scanning, detection, token masking, and vault restoration execute strictly inside your browser's local memory. We only verify your License Key status — zero prompt text, zero clipboard contents, and zero blocklist terms are ever transmitted to us.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>Will masking lower the quality of ChatGPT, Claude, or Gemini responses?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="faq-panel">
+              No. Replacing values with semantic placeholders like <span class="mono">[EMAIL_1]</span>, <span class="mono">[AMOUNT_1]</span>, and <span class="mono">[PROJECT_1]</span> preserves full sentence grammar and context so the AI drafts accurate emails, summaries, and code fixes without ever seeing real values.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>How do employees get their original data back after the AI replies?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="faq-panel">
+              The extension keeps an ephemeral local mapping exclusively in the active tab's memory. When the AI responds using tokens like <span class="mono">[EMAIL_1]</span>, clicking "Restore Originals" swaps the real values back in locally so you can copy the finished draft immediately.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>Can we deploy this silently across 50+ employee laptops?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="faq-panel">
+              Yes. Team and Enterprise plans include ready-to-use Google Workspace Admin and Chrome Enterprise MDM policy files, letting IT force-install the extension and pre-populate your company's custom blocklist across every managed browser in minutes.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>Which browsers and AI platforms are supported?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="faq-panel">
+              Zero-Leak AI Shield runs on Google Chrome, Microsoft Edge, Brave, Arc, and any Chromium-based browser. Out of the box it protects ChatGPT, Claude, Google Gemini, Perplexity, and Microsoft Copilot.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-cta">
+        <div>
+          <h2>Deploy Zero-Leak AI Shield in under 5 minutes.</h2>
+          <p>Give your team full AI productivity without exposing client trust or IP.</p>
+        </div>
+        <div class="footer-cta-actions">
+          <a href="#simulator" class="btn btn-secondary-dark">Try Live Demo</a>
+          <a href="#pricing" class="btn btn-primary">Buy Team License</a>
+        </div>
+      </div>
+
+      <div class="footer-main">
+        <div>
+          <a href="#top" class="brand">
+            <span class="brand-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+            </span>
+            <span>Zero-Leak AI Shield</span>
+          </a>
+          <p class="footer-brand-desc">
+            Privacy-first browser protection that keeps client emails, financials, API keys, and internal codenames off third-party AI servers.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Product</h4>
+          <ul>
+            <li><a href="#simulator">Interactive Demo</a></li>
+            <li><a href="#how-it-works">How It Works</a></li>
+            <li><a href="#pricing">Pricing</a></li>
+            <li><a href="#faq">FAQ</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Security</h4>
+          <ul>
+            <li><a href="#security">Local-Only Architecture</a></li>
+            <li><a href="#security">Manifest V3 Sandbox</a></li>
+            <li><a href="#security">Custom Blocklists</a></li>
+            <li><a href="#pricing">MDM Deployment</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Company</h4>
+          <ul>
+            <li><a href="mailto:security@zeroleakaishield.com">security@zeroleakaishield.com</a></li>
+            <li><a href="#pricing">Enterprise Licensing</a></li>
+            <li><a href="#faq">Privacy Promise</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 Zero-Leak AI Shield. All processing occurs 100% locally in your browser.</span>
+        <span>Built for Chrome · Edge · Brave · Arc</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Interactive License Checkout Preview Modal -->
+  <div class="modal-overlay" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Activate License</h3>
+        <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="sim-toast" id="simToast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
