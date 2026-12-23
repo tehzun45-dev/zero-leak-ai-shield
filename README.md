@@ -1,6 +1,6 @@
 # Zero-Leak AI Shield
 
-Modern B2B SaaS website and interactive product simulator for **Zero-Leak AI Shield** — a privacy-first Chrome extension that detects and masks sensitive company data locally before it ever reaches ChatGPT, Claude, or Gemini.
+Modern B2B SaaS website and interactive product simulator for **Zero-Leak AI Shield** — a lightweight, 100% local browser extension for **Chrome, Firefox, and Safari** that activates automatically the moment you open ChatGPT, Claude, or Gemini (**no new app download required**) to detect and mask sensitive company data before it leaves your browser.
 
 ## Features
 
