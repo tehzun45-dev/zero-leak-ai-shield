@@ -377,6 +377,11 @@
       p3RestoredBox.innerHTML =
         "Simulated AI response and deterministic local restoration will appear here.";
     }
+    const gmailWrap = document.getElementById("gmailResultWrap");
+    if (gmailWrap) {
+      gmailWrap.className = "gmail-result-wrap";
+      gmailWrap.innerHTML = "";
+    }
 
     renderHighlightedOriginal(text, detection.items);
     renderVerificationBar();
@@ -414,6 +419,24 @@
     }
     renderVault();
     renderVerificationBar();
+
+    if (window.ZeroLeakConsole && res.detectedCount > 0 && Engine.classifyDetections) {
+      const cls = Engine.classifyDetections(res.items, window.ZeroLeakConsole.getPolicy());
+      window.ZeroLeakConsole.recordEvent({
+        workflow: "prompt",
+        app: state.activeAI,
+        actorRole: window.ZeroLeakConsole.getRoleMode(),
+        team: "Sales & Success",
+        categories: cls.summary.map((c) => c.label),
+        findingCount: res.detectedCount,
+        maskedCount: res.maskedCount,
+        action: cls.enforcedAction === "block" ? "block" : "mask",
+        riskScore: cls.riskScore,
+        riskLevel: cls.riskLevel,
+        status: res.verification.sanitisedStatus,
+        note: "Interactive 3-panel demo — originals kept in RAM only.",
+      });
+    }
   }
 
   function runSimulatedAiAndRestore(mode) {
@@ -554,6 +577,171 @@
       showToast("Copied locally restored reply.");
     });
   }
+  // Connected Gmail Direct-Send Bridge (AI stays masked; originals appear ONLY in Gmail)
+  const gmailConnectToggle = document.getElementById("gmailConnectToggle");
+  const gmailToggleLabel = document.getElementById("gmailToggleLabel");
+  const gmailBridgeStatusText = document.getElementById("gmailBridgeStatusText");
+  const demoSendGmailBtn = document.getElementById("demoSendGmailBtn");
+  const gmailResultWrap = document.getElementById("gmailResultWrap");
+
+  function clearGmailPreview() {
+    if (gmailResultWrap) {
+      gmailResultWrap.className = "gmail-result-wrap";
+      gmailResultWrap.innerHTML = "";
+    }
+  }
+
+  function updateGmailBridgeUi() {
+    const connected = gmailConnectToggle ? gmailConnectToggle.checked : false;
+    if (gmailToggleLabel) {
+      gmailToggleLabel.textContent = connected ? "Gmail Connected" : "Gmail Disconnected";
+    }
+    if (gmailBridgeStatusText) {
+      gmailBridgeStatusText.textContent = connected
+        ? "Connected: demo@yourcompany.com — Mask stays ON in AI; originals appear ONLY inside Gmail."
+        : "Disconnected — Connect Gmail to send directly from AI with originals restored only in Gmail.";
+    }
+    if (demoSendGmailBtn) {
+      demoSendGmailBtn.disabled = !connected;
+      demoSendGmailBtn.title = connected
+        ? "Simulate sending via Gmail while keeping the AI chat masked"
+        : "Connect Gmail first to send directly from AI";
+    }
+  }
+
+  function handleSendViaGmail() {
+    if (!Engine || !gmailResultWrap) return;
+    if (gmailConnectToggle && !gmailConnectToggle.checked) {
+      showToast("Connect Gmail first to send directly from AI.");
+      return;
+    }
+    if (!state.lastTokenisation) {
+      runTokenise();
+    }
+    if (!state.lastRawAiReply) {
+      runSimulatedAiAndRestore("normal");
+    }
+
+    const keys = [...state.vault.tokenToOriginal.keys()];
+    const emailTok = keys.find((k) => k.startsWith("[EMAIL_")) || "";
+    const invTok = keys.find((k) => k.startsWith("[INVOICE_")) || "";
+    const hasModFail =
+      state.lastRestoration && state.lastRestoration.restorationStatus === "failed";
+
+    const aiDraft = {
+      to: hasModFail ? "[email_1]" : emailTok || "[EMAIL_1]",
+      subject: invTok
+        ? `Follow-up on invoice ${invTok}`
+        : `Update from ${state.activeAI} (masked draft)`,
+      body: state.lastRawAiReply || state.sanitisedText,
+    };
+
+    const prep = Engine.prepareGmailSend(aiDraft, state.vault);
+    gmailResultWrap.className = "gmail-result-wrap show";
+
+    if (!prep.allowed) {
+      gmailResultWrap.innerHTML = `
+        <div class="gmail-result-head">
+          <h3>Direct Gmail Send — Blocked Safely</h3>
+          <span class="risk-pill risk-high">0 Emails Sent</span>
+        </div>
+        <div class="gmail-blocked-card">
+          <strong>Fail-safe hold triggered:</strong> Zero-Leak refused to send because one or more tokens could not be verified safely (${escapeHtml(
+            prep.reasons.join(", ")
+          )}). The AI chat history remains masked and no broken placeholder was delivered to a real recipient.
+        </div>
+      `;
+      if (window.ZeroLeakConsole) {
+        window.ZeroLeakConsole.recordEvent({
+          workflow: "gmail_bridge",
+          app: `${state.activeAI} → Gmail (Sim)`,
+          actorRole: window.ZeroLeakConsole.getRoleMode(),
+          team: "Sales & Success",
+          categories: ["PII"],
+          findingCount: prep.unknownTokens.length + prep.malformedTokens.length + 1,
+          maskedCount: 0,
+          action: "gmail_blocked",
+          riskScore: 82,
+          riskLevel: "critical",
+          status: "blocked",
+          note: "Fail-safe hold — unresolved or modified token blocked Gmail send.",
+        });
+      }
+      showToast("Gmail send blocked safely — unresolved or modified token.");
+      return;
+    }
+
+    const warningNote =
+      prep.status === "warning_review"
+        ? `<div class="ver-alert-box show warn" style="margin:12px 0 0;">Review recommended: duplicated token detected (${escapeHtml(
+            prep.duplicateTokens.map((d) => `${d.token} (×${d.count})`).join(", ")
+          )}). Confirm before releasing in production.</div>`
+        : "";
+
+    gmailResultWrap.innerHTML = `
+      <div class="gmail-result-head">
+        <h3>Direct Send Complete (Simulated) — Mask Kept ON Inside ${escapeHtml(state.activeAI)}</h3>
+        <span class="reply-pane-badge safe">AI Masked · Originals Only in Gmail</span>
+      </div>
+      <div class="reply-split-grid">
+        <div class="gmail-ai-card">
+          <div class="gmail-ai-header">
+            <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--success-text);margin-bottom:4px;">${escapeHtml(state.activeAI)} Chat History (Never Unmasked)</div>
+            <div><strong>To:</strong> <span class="inline-token">${escapeHtml(prep.aiViewPreserved.to)}</span></div>
+            <div><strong>Subject:</strong> ${renderSanitisedHtml(prep.aiViewPreserved.subject)}</div>
+          </div>
+          <div class="gmail-mail-body">${renderSanitisedHtml(prep.aiViewPreserved.body)}</div>
+        </div>
+        <div class="gmail-mail-card">
+          <div class="gmail-mail-header">
+            <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#0369a1;margin-bottom:4px;">Gmail Sent &amp; Recipient Inbox (Local Restore)</div>
+            <div><strong>From:</strong> demo@yourcompany.com</div>
+            <div><strong>To:</strong> <span class="inline-restored">${escapeHtml(prep.gmailPayload.to)}</span></div>
+            <div><strong>Subject:</strong> ${escapeHtml(prep.gmailPayload.subject)}</div>
+          </div>
+          <div class="gmail-mail-body">${escapeHtml(prep.gmailPayload.body).replace(/\n/g, "<br>")}</div>
+        </div>
+      </div>
+      ${warningNote}
+    `;
+
+    if (window.ZeroLeakConsole) {
+      window.ZeroLeakConsole.recordEvent({
+        workflow: "gmail_bridge",
+        app: `${state.activeAI} → Gmail (Sim)`,
+        actorRole: window.ZeroLeakConsole.getRoleMode(),
+        team: "Sales & Success",
+        categories: ["PII", "Financial"],
+        findingCount: prep.restoredCount,
+        maskedCount: prep.restoredCount,
+        action: "gmail_sent_masked",
+        riskScore: 42,
+        riskLevel: "medium",
+        status: prep.status,
+        note: "Simulated send: AI thread stayed masked; originals restored only in Gmail.",
+      });
+    }
+
+    // Notice: Panel 2 (What AI Receives) and state.lastRawAiReply stay 100% masked!
+    showToast("Sent via Gmail (simulated) — originals visible ONLY in Gmail, mask kept ON in AI.");
+  }
+
+  if (gmailConnectToggle) {
+    gmailConnectToggle.addEventListener("change", () => {
+      updateGmailBridgeUi();
+      if (!gmailConnectToggle.checked) clearGmailPreview();
+      showToast(
+        gmailConnectToggle.checked
+          ? "Gmail bridge connected (simulated)."
+          : "Gmail bridge disconnected."
+      );
+    });
+  }
+  if (demoSendGmailBtn) {
+    demoSendGmailBtn.addEventListener("click", handleSendViaGmail);
+  }
+  updateGmailBridgeUi();
+
   const clearDemoVaultBtn = document.getElementById("clearDemoVaultBtn");
   if (clearDemoVaultBtn) {
     clearDemoVaultBtn.addEventListener("click", () => {
@@ -561,6 +749,7 @@
       state.lastTokenisation = null;
       state.lastRestoration = null;
       state.sanitisedText = "";
+      clearGmailPreview();
       renderVault();
       scanOriginalLive();
       showToast("Local RAM vault cleared.");
@@ -571,6 +760,7 @@
     demoClearBtn.addEventListener("click", () => {
       demoOriginalInput.value = "";
       Engine.clearVault(state.vault);
+      clearGmailPreview();
       renderVault();
       scanOriginalLive();
       demoOriginalInput.focus();

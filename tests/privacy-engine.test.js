@@ -171,3 +171,171 @@ test("recruitment CV sample masks candidate contact and salary details", () => {
   assert.ok(!res.sanitisedText.includes("AcmeCorp"));
   assert.equal(res.unmaskedRemaining, 0);
 });
+
+test("prepareGmailSend keeps AI view masked while restoring originals only for Gmail payload", () => {
+  const res = engine.tokenisePrompt(
+    "Send an email to Rahul at rahul@company.com about invoice INV-1025 worth $45,000."
+  );
+  const aiDraft = {
+    to: "[EMAIL_1]",
+    subject: "Follow-up on invoice [INVOICE_1]",
+    body: "Dear [PERSON_1], your invoice [INVOICE_1] for [AMOUNT_1] is being processed.",
+  };
+
+  const prep = engine.prepareGmailSend(aiDraft, res.vault);
+  assert.equal(prep.allowed, true);
+  assert.equal(prep.status, "ready");
+  assert.equal(prep.aiRemainsMasked, true);
+
+  // AI view MUST stay 100% masked forever
+  assert.equal(prep.aiViewPreserved.to, "[EMAIL_1]");
+  assert.equal(prep.aiViewPreserved.subject, "Follow-up on invoice [INVOICE_1]");
+  assert.ok(!prep.aiViewPreserved.body.includes("Rahul"));
+  assert.ok(!prep.aiViewPreserved.body.includes("rahul@company.com"));
+  assert.ok(!prep.aiViewPreserved.body.includes("INV-1025"));
+  assert.ok(!prep.aiViewPreserved.body.includes("$45,000"));
+
+  // Gmail delivery payload ONLY receives restored original information
+  assert.equal(prep.gmailPayload.to, "rahul@company.com");
+  assert.equal(prep.gmailPayload.subject, "Follow-up on invoice INV-1025");
+  assert.equal(
+    prep.gmailPayload.body,
+    "Dear Rahul, your invoice INV-1025 for $45,000 is being processed."
+  );
+});
+
+test("prepareGmailSend blocks sending when tokens are modified, unknown, or recipient unresolved", () => {
+  const res = engine.tokenisePrompt(
+    "Send an email to Rahul at rahul@company.com about invoice INV-1025 worth $45,000."
+  );
+  const brokenDraft = {
+    to: "[email_1]",
+    subject: "Invoice [INVOICE-1]",
+    body: "Dear [PERSON_99], please confirm.",
+  };
+
+  const prep = engine.prepareGmailSend(brokenDraft, res.vault);
+  assert.equal(prep.allowed, false);
+  assert.equal(prep.status, "blocked");
+  assert.equal(prep.gmailPayload, null);
+  assert.ok(prep.reasons.includes("MODIFIED_TOKEN_IN_EMAIL"));
+  assert.ok(prep.reasons.includes("UNKNOWN_TOKEN_IN_EMAIL"));
+  assert.ok(prep.reasons.includes("INVALID_OR_UNRESOLVED_RECIPIENT"));
+});
+
+test("prepareGmailSend blocks cleanly when vault is empty or missing", () => {
+  const prep = engine.prepareGmailSend(
+    { to: "[EMAIL_1]", subject: "Hi", body: "Hello [PERSON_1]" },
+    null
+  );
+  assert.equal(prep.allowed, false);
+  assert.equal(prep.status, "blocked");
+  assert.equal(prep.gmailPayload, null);
+  assert.ok(prep.reasons.includes("MISSING_LOCAL_VAULT"));
+});
+
+test("unified policy engine enforces block, mask, warn, and detect consistently across prompt, code, and document workflows", () => {
+  const policy = engine.createDefaultPolicy("v2.0");
+  policy.categories.api_credentials.action = "block";
+  policy.categories.pii.action = "mask";
+
+  const codeRes = engine.evaluatePolicy(
+    'const key = "sk-proj-98a7f6d5s4a3f2g1h0j9k8l7";',
+    { workflow: "code", policy }
+  );
+  assert.equal(codeRes.blocked, true);
+  assert.equal(codeRes.enforcedAction, "block");
+  assert.equal(codeRes.sanitisedText, null);
+  assert.equal(codeRes.riskScore, 50);
+  assert.equal(codeRes.riskLevel, "high");
+
+  const promptRes = engine.evaluatePolicy(
+    "Send an email to Rahul at rahul@company.com with key sk-proj-98a7f6d5s4a3f2g1h0j9k8l7.",
+    { workflow: "prompt", policy }
+  );
+  assert.equal(promptRes.blocked, true);
+  assert.equal(promptRes.enforcedAction, "block");
+
+  // Switch API keys back to mask -> document & prompt both mask cleanly
+  policy.categories.api_credentials.action = "mask";
+  const docRes = engine.evaluatePolicy(
+    "Client AcmeCorp contact rahul@company.com invoice INV-1025 worth $45,000.",
+    { workflow: "document", policy, clientNames: ["AcmeCorp"] }
+  );
+  assert.equal(docRes.blocked, false);
+  assert.equal(docRes.enforcedAction, "mask");
+  assert.equal(docRes.unmaskedRemaining, 0);
+  assert.ok(!docRes.sanitisedText.includes("rahul@company.com"));
+  assert.ok(!docRes.sanitisedText.includes("AcmeCorp"));
+});
+
+test("evaluatePolicy warn mode flags findings without silently replacing text", () => {
+  const policy = engine.createDefaultPolicy("v2.1");
+  policy.categories.pii.action = "warn";
+  const res = engine.evaluatePolicy("Email rahul@company.com please.", {
+    workflow: "prompt",
+    policy,
+  });
+  assert.equal(res.blocked, false);
+  assert.equal(res.enforcedAction, "warn");
+  assert.equal(res.maskedCount, 0);
+  assert.equal(res.verification.sanitisedStatus, "flagged");
+  assert.ok(res.sanitisedText.includes("rahul@company.com"));
+});
+
+test("evaluatePolicy detect mode records findings with zero mutation", () => {
+  const policy = engine.createDefaultPolicy("v2.2");
+  policy.categories.financial.action = "detect";
+  const txt = "Invoice INV-1025 total $45,000.";
+  const res = engine.evaluatePolicy(txt, { workflow: "document", policy });
+  assert.equal(res.blocked, false);
+  assert.equal(res.enforcedAction, "detect");
+  assert.equal(res.sanitisedText, txt);
+  assert.equal(res.detectedCount, 2);
+});
+
+test("createSecurityEvent strips arbitrary raw sensitive fields and keeps metadata only", () => {
+  const ev = engine.createSecurityEvent({
+    workflow: "prompt",
+    app: "ChatGPT",
+    categories: ["PII", "Financial"],
+    findingCount: 2,
+    maskedCount: 2,
+    action: "mask",
+    riskScore: 68,
+    rawPrompt: "SECRET rahul@company.com sk-proj-1234567890",
+    originalValue: "rahul@company.com",
+  });
+  const serialized = JSON.stringify(ev);
+  assert.ok(!serialized.includes("rahul@company.com"));
+  assert.ok(!serialized.includes("sk-proj-1234567890"));
+  assert.ok(!serialized.includes("rawPrompt"));
+  assert.equal(ev.action, "mask");
+  assert.equal(ev.riskLevel, "high");
+});
+
+test("exportIncidentReport exports sanitized JSON and CSV with formula-injection protection", () => {
+  const events = [
+    engine.createSecurityEvent({
+      id: "EVT-TEST-1",
+      workflow: "code",
+      app: "Cursor",
+      team: "=CMD()",
+      categories: ["API Keys"],
+      findingCount: 1,
+      maskedCount: 0,
+      action: "block",
+      riskScore: 80,
+      note: "Metadata only.",
+    }),
+  ];
+
+  const jsonOut = JSON.parse(engine.exportIncidentReport(events, "json"));
+  assert.equal(jsonOut.containsOriginalSensitiveData, false);
+  assert.equal(jsonOut.totalEvents, 1);
+
+  const csvOut = engine.exportIncidentReport(events, "csv");
+  assert.ok(csvOut.includes("event_id,timestamp,workflow"));
+  assert.ok(csvOut.includes("'=CMD()"));
+});
+

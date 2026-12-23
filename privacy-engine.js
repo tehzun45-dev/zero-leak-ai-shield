@@ -538,12 +538,532 @@
     };
   }
 
+  /**
+   * Prepare a direct-from-AI Gmail send while keeping the AI conversation 100% masked.
+   * Restores tokens ONLY into the returned gmailPayload (for local Gmail delivery).
+   * Blocks send if recipient email cannot be safely resolved or any token is modified/unknown.
+   */
+  function prepareGmailSend(aiEmailDraft, vault, options) {
+    const opts = options || {};
+    const draft = aiEmailDraft && typeof aiEmailDraft === "object" ? aiEmailDraft : {};
+    const aiTo = typeof draft.to === "string" ? draft.to : "";
+    const aiSubject = typeof draft.subject === "string" ? draft.subject : "";
+    const aiBody = typeof draft.body === "string" ? draft.body : "";
+
+    const aiViewPreserved = {
+      to: aiTo,
+      subject: aiSubject,
+      body: aiBody,
+    };
+
+    if (!vault || !(vault.tokenToOriginal instanceof Map)) {
+      return {
+        allowed: false,
+        status: "blocked",
+        aiViewPreserved,
+        gmailPayload: null,
+        reasons: ["MISSING_LOCAL_VAULT"],
+        unknownTokens: [],
+        malformedTokens: [],
+        duplicateTokens: [],
+        restoredCount: 0,
+        aiRemainsMasked: true,
+      };
+    }
+
+    const rTo = restoreTokens(aiTo, vault, { expectedTokens: [] });
+    const rSub = restoreTokens(aiSubject, vault, { expectedTokens: [] });
+    const rBody = restoreTokens(aiBody, vault, { expectedTokens: [] });
+
+    const unknownTokens = [
+      ...new Set([...rTo.unknownTokens, ...rSub.unknownTokens, ...rBody.unknownTokens]),
+    ];
+    const malformedTokens = [
+      ...new Set([...rTo.malformedTokens, ...rSub.malformedTokens, ...rBody.malformedTokens]),
+    ];
+    const duplicateTokens = rBody.duplicateTokens || [];
+
+    const resolvedTo = rTo.restoredText.trim();
+    const toLooksLikeEmail =
+      /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(resolvedTo);
+    const hasUnresolvedInTo = /\[[^\]]+\]/.test(resolvedTo);
+
+    const reasons = [];
+    if (unknownTokens.length > 0) reasons.push("UNKNOWN_TOKEN_IN_EMAIL");
+    if (malformedTokens.length > 0) reasons.push("MODIFIED_TOKEN_IN_EMAIL");
+    if (!toLooksLikeEmail || hasUnresolvedInTo) {
+      reasons.push("INVALID_OR_UNRESOLVED_RECIPIENT");
+    }
+    if (opts.requireBodyUnresolvedCheck !== false) {
+      const residualExact = /\[[A-Z][A-Z_]*_\d+\]/.test(
+        `${rSub.restoredText} ${rBody.restoredText}`
+      );
+      if (residualExact && unknownTokens.length === 0) {
+        reasons.push("UNRESOLVED_TOKEN_IN_BODY");
+      }
+    }
+
+    const allowed = reasons.length === 0;
+    let status = "blocked";
+    if (allowed) {
+      status = duplicateTokens.length > 0 ? "warning_review" : "ready";
+    }
+
+    return {
+      allowed,
+      status,
+      aiViewPreserved,
+      gmailPayload: allowed
+        ? {
+            to: resolvedTo,
+            subject: rSub.restoredText,
+            body: rBody.restoredText,
+          }
+        : null,
+      reasons,
+      unknownTokens,
+      malformedTokens,
+      duplicateTokens,
+      restoredCount: rTo.restoredCount + rSub.restoredCount + rBody.restoredCount,
+      aiRemainsMasked: true,
+    };
+  }
+
+  /* ==========================================================================
+     Unified Platform Engine Extensions
+     Shared classification, risk scoring, policy enforcement, privacy-safe
+     security event processing, and incident report export across all 4 pillars.
+     ========================================================================== */
+
+  const CLASSIFICATION_CATEGORIES = [
+    {
+      id: "pii",
+      label: "Personally Identifiable Information",
+      shortLabel: "PII",
+      description: "Names, emails, phone numbers, and government IDs (SSN).",
+      defaultSeverity: "high",
+      defaultAction: "mask",
+      ruleCategories: ["person", "email", "phone", "ssn"],
+    },
+    {
+      id: "financial",
+      label: "Financial Information",
+      shortLabel: "Financial",
+      description: "Currency amounts, invoices, and payment card numbers.",
+      defaultSeverity: "high",
+      defaultAction: "mask",
+      ruleCategories: ["amount", "invoice", "card"],
+    },
+    {
+      id: "api_credentials",
+      label: "API Keys & Credentials",
+      shortLabel: "API Keys",
+      description: "Provider API keys, bearer tokens, and cloud access secrets.",
+      defaultSeverity: "critical",
+      defaultAction: "mask",
+      ruleCategories: ["api_key"],
+    },
+    {
+      id: "source_secrets",
+      label: "Source Code Secrets",
+      shortLabel: "Code Secrets",
+      description: "Database connection URIs, env passwords, storage buckets, and org scopes.",
+      defaultSeverity: "critical",
+      defaultAction: "mask",
+      ruleCategories: ["db_credential", "bucket", "org_scope"],
+    },
+    {
+      id: "customer_info",
+      label: "Customer Information",
+      shortLabel: "Customer Data",
+      description: "Explicit client organisation names and customer identifiers.",
+      defaultSeverity: "high",
+      defaultAction: "mask",
+      ruleCategories: ["client"],
+    },
+    {
+      id: "employee_info",
+      label: "Employee Information",
+      shortLabel: "Employee Data",
+      description: "Staff records, HR compensation notes, and internal personnel references.",
+      defaultSeverity: "medium",
+      defaultAction: "warn",
+      ruleCategories: ["employee"],
+    },
+    {
+      id: "confidential_business",
+      label: "Confidential Business Information",
+      shortLabel: "Confidential",
+      description: "Internal project codenames, M&A initiatives, and strategy identifiers.",
+      defaultSeverity: "high",
+      defaultAction: "mask",
+      ruleCategories: ["project"],
+    },
+    {
+      id: "custom",
+      label: "Custom Company-Defined Information",
+      shortLabel: "Custom Policy",
+      description: "Admin-defined blocklist terms, trademarks, and proprietary phrases.",
+      defaultSeverity: "medium",
+      defaultAction: "mask",
+      ruleCategories: ["custom"],
+    },
+  ];
+
+  const VALID_ACTIONS = new Set(["detect", "warn", "mask", "block"]);
+  const ACTION_RANK = { allow: 0, detect: 1, warn: 2, mask: 3, block: 4 };
+  const SEVERITY_WEIGHT = { low: 12, medium: 22, high: 34, critical: 50 };
+
+  function createDefaultPolicy(version) {
+    const categories = {};
+    for (const cat of CLASSIFICATION_CATEGORIES) {
+      categories[cat.id] = {
+        enabled: true,
+        action: cat.defaultAction,
+        severity: cat.defaultSeverity,
+      };
+    }
+    return {
+      version: version || "v1.0",
+      updatedAt: new Date().toISOString(),
+      updatedBy: "admin@yourcompany.com",
+      workflows: {
+        prompt: true,
+        code: true,
+        document: true,
+        gmail_bridge: true,
+      },
+      categories,
+    };
+  }
+
+  function mapRuleToUnifiedCategory(ruleCategory) {
+    if (!ruleCategory) return "custom";
+    for (const cat of CLASSIFICATION_CATEGORIES) {
+      if (cat.ruleCategories.includes(ruleCategory)) return cat.id;
+    }
+    return "custom";
+  }
+
+  function getCategoryMeta(catId) {
+    return (
+      CLASSIFICATION_CATEGORIES.find((c) => c.id === catId) ||
+      CLASSIFICATION_CATEGORIES[CLASSIFICATION_CATEGORIES.length - 1]
+    );
+  }
+
+  function riskLevelFromScore(score) {
+    if (score >= 75) return "critical";
+    if (score >= 45) return "high";
+    if (score >= 20) return "medium";
+    return "low";
+  }
+
+  /**
+   * Classify detected items against the unified policy taxonomy and compute a 0-100 risk score.
+   * Never includes raw matched text in summary buckets.
+   */
+  function classifyDetections(items, policy) {
+    const pol = policy && policy.categories ? policy : createDefaultPolicy();
+    const list = Array.isArray(items) ? items : [];
+    const byCategory = {};
+    let highestAction = "allow";
+    let rawScore = 0;
+
+    const classifiedItems = list.map((item) => {
+      const unifiedCategory = mapRuleToUnifiedCategory(item.category);
+      const catMeta = getCategoryMeta(unifiedCategory);
+      const rule = (pol.categories && pol.categories[unifiedCategory]) || {
+        enabled: true,
+        action: catMeta.defaultAction,
+        severity: catMeta.defaultSeverity,
+      };
+      const enabled = rule.enabled !== false;
+      const action = enabled && VALID_ACTIONS.has(rule.action) ? rule.action : "allow";
+      const severity = enabled ? rule.severity || catMeta.defaultSeverity : "low";
+
+      if (enabled) {
+        rawScore += SEVERITY_WEIGHT[severity] || 20;
+        if (ACTION_RANK[action] > ACTION_RANK[highestAction]) {
+          highestAction = action;
+        }
+        if (!byCategory[unifiedCategory]) {
+          byCategory[unifiedCategory] = {
+            id: unifiedCategory,
+            label: catMeta.shortLabel,
+            count: 0,
+            action,
+            severity,
+          };
+        }
+        byCategory[unifiedCategory].count += 1;
+      }
+
+      return {
+        ...item,
+        unifiedCategory,
+        categoryLabel: catMeta.shortLabel,
+        policyEnabled: enabled,
+        policyAction: action,
+        severity,
+      };
+    });
+
+    const riskScore = list.length === 0 ? 0 : Math.min(100, rawScore);
+    return {
+      classifiedItems,
+      summary: Object.values(byCategory),
+      riskScore,
+      riskLevel: riskLevelFromScore(riskScore),
+      enforcedAction: highestAction,
+    };
+  }
+
+  /**
+   * Evaluate a prompt, source code snippet, or document text using ONE shared policy engine.
+   * Supports actions: detect, warn, mask (reversible tokenisation), and block.
+   */
+  function evaluatePolicy(text, options) {
+    const opts = options || {};
+    const workflow = ["prompt", "code", "document", "gmail_bridge"].includes(opts.workflow)
+      ? opts.workflow
+      : "prompt";
+    const policy = opts.policy && opts.policy.categories ? opts.policy : createDefaultPolicy();
+    const vault =
+      opts.vault && opts.vault.tokenToOriginal instanceof Map
+        ? opts.vault
+        : createEmptyVault();
+
+    const detection = detectSensitiveItems(text, opts);
+    const classification = classifyDetections(detection.items, policy);
+    const activeItems = classification.classifiedItems.filter((x) => x.policyEnabled);
+
+    const blockedItems = activeItems.filter((x) => x.policyAction === "block");
+    const maskItems = activeItems.filter((x) => x.policyAction === "mask");
+    const warnItems = activeItems.filter((x) => x.policyAction === "warn");
+    const detectOnlyItems = activeItems.filter((x) => x.policyAction === "detect");
+
+    let blocked = false;
+    let sanitisedText = typeof text === "string" ? text : "";
+    let replacedItems = [];
+    let unmaskedRemaining = 0;
+
+    if (blockedItems.length > 0) {
+      blocked = true;
+      sanitisedText = null;
+    } else if (maskItems.length > 0) {
+      // Mask only categories whose policy action is "mask"
+      const toReplace = maskItems
+        .map((item) => ({
+          ...item,
+          token: allocateToken(vault, item),
+        }))
+        .sort((a, b) => a.start - b.start);
+
+      for (let i = toReplace.length - 1; i >= 0; i--) {
+        const r = toReplace[i];
+        sanitisedText =
+          sanitisedText.slice(0, r.start) + r.token + sanitisedText.slice(r.end);
+      }
+      replacedItems = toReplace;
+
+      const verifyScan = detectSensitiveItems(sanitisedText, opts);
+      const remainingClassified = classifyDetections(verifyScan.items, policy);
+      unmaskedRemaining = remainingClassified.classifiedItems.filter(
+        (x) => x.policyEnabled && x.policyAction === "mask"
+      ).length;
+    }
+
+    const enforcedAction = blocked
+      ? "block"
+      : maskItems.length > 0
+      ? "mask"
+      : warnItems.length > 0
+      ? "warn"
+      : detectOnlyItems.length > 0
+      ? "detect"
+      : "allow";
+
+    let sanitisedStatus = "clean";
+    if (blocked) {
+      sanitisedStatus = "blocked";
+    } else if (detection.failedDetections.length > 0 || unmaskedRemaining > 0) {
+      sanitisedStatus = "warning";
+    } else if (maskItems.length > 0 && warnItems.length === 0 && detectOnlyItems.length === 0) {
+      sanitisedStatus = "protected";
+    } else if (warnItems.length > 0 || detectOnlyItems.length > 0) {
+      sanitisedStatus = "flagged";
+    }
+
+    const verification = {
+      detectedCount: activeItems.length,
+      maskedCount: replacedItems.length,
+      warnedCount: warnItems.length,
+      detectOnlyCount: detectOnlyItems.length,
+      blockedCount: blockedItems.length,
+      unmaskedRemaining,
+      sanitisedStatus,
+      restorationStatus: replacedItems.length > 0 ? "pending" : "not_needed",
+      failedDetections: [...detection.failedDetections],
+      issues: [],
+      warnings: [],
+    };
+
+    if (blocked) verification.issues.push("POLICY_BLOCKED_CATEGORY");
+    if (detection.failedDetections.length > 0) verification.issues.push("DETECTION_STEP_INCOMPLETE");
+    if (unmaskedRemaining > 0) verification.issues.push("UNMASKED_VALUES_REMAINING");
+    if (warnItems.length > 0) verification.warnings.push("POLICY_WARN_ONLY_ITEMS");
+
+    return {
+      workflow,
+      policyVersion: policy.version || "v1.0",
+      blocked,
+      enforcedAction,
+      riskScore: classification.riskScore,
+      riskLevel: classification.riskLevel,
+      categories: classification.summary,
+      items: activeItems,
+      replacedItems,
+      maskedCount: replacedItems.length,
+      detectedCount: activeItems.length,
+      blockedCount: blockedItems.length,
+      warnedCount: warnItems.length,
+      sanitisedText,
+      unmaskedRemaining,
+      vault,
+      verification,
+    };
+  }
+
+  /**
+   * Build a strictly privacy-safe security event record.
+   * Explicitly forbids storing original sensitive prompts, secrets, emails, or values.
+   */
+  function createSecurityEvent(meta) {
+    const m = meta || {};
+    const now = m.timestamp || new Date().toISOString();
+    const rand = Math.random().toString(36).slice(2, 7).toUpperCase();
+    const categories = Array.isArray(m.categories)
+      ? m.categories.map((c) => (typeof c === "string" ? c : c.label || c.id)).filter(Boolean)
+      : [];
+    const allowedActions = new Set(["allow", "detect", "warn", "mask", "block", "restore_failed", "gmail_sent_masked", "gmail_blocked"]);
+    const action = allowedActions.has(m.action) ? m.action : "detect";
+    const riskScore = Math.max(0, Math.min(100, Number(m.riskScore) || 0));
+    const allowedRisk = new Set(["low", "medium", "high", "critical"]);
+    const riskLevel = allowedRisk.has(m.riskLevel) ? m.riskLevel : riskLevelFromScore(riskScore);
+
+    return {
+      id: m.id || `EVT-${now.slice(0, 10).replace(/-/g, "")}-${rand}`,
+      timestamp: now,
+      workflow: String(m.workflow || "prompt"),
+      app: String(m.app || "ChatGPT"),
+      actorRole: m.actorRole === "admin" ? "admin" : "employee",
+      team: String(m.team || "General"),
+      categories: [...new Set(categories)].slice(0, 8),
+      findingCount: Math.max(0, Number(m.findingCount) || 0),
+      maskedCount: Math.max(0, Number(m.maskedCount) || 0),
+      action,
+      riskScore,
+      riskLevel,
+      policyVersion: String(m.policyVersion || "v1.0"),
+      status: String(m.status || "recorded"),
+      source: m.source === "sample" ? "sample" : "local_session",
+      note: String(m.note || "Metadata only — zero original sensitive values stored.")
+        .slice(0, 140),
+    };
+  }
+
+  function escapeCsvCell(val) {
+    let s = String(val == null ? "" : val);
+    // Guard against spreadsheet formula injection
+    if (/^[=+\-@\t\r]/.test(s)) {
+      s = "'" + s;
+    }
+    if (/[",\n\r]/.test(s)) {
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+    return s;
+  }
+
+  /**
+   * Export privacy-safe incident report as JSON or CSV string.
+   * Ensures every exported row passes through createSecurityEvent() sanitization.
+   */
+  function exportIncidentReport(events, format) {
+    const safeEvents = (Array.isArray(events) ? events : []).map((ev) =>
+      createSecurityEvent(ev)
+    );
+    if (String(format).toLowerCase() === "csv") {
+      const headers = [
+        "event_id",
+        "timestamp",
+        "workflow",
+        "ai_application",
+        "team",
+        "actor_role",
+        "categories",
+        "finding_count",
+        "masked_count",
+        "action_taken",
+        "risk_score",
+        "risk_level",
+        "policy_version",
+        "source",
+        "metadata_note",
+      ];
+      const rows = [headers.join(",")];
+      for (const e of safeEvents) {
+        rows.push(
+          [
+            e.id,
+            e.timestamp,
+            e.workflow,
+            e.app,
+            e.team,
+            e.actorRole,
+            e.categories.join("; "),
+            e.findingCount,
+            e.maskedCount,
+            e.action,
+            e.riskScore,
+            e.riskLevel,
+            e.policyVersion,
+            e.source,
+            e.note,
+          ]
+            .map(escapeCsvCell)
+            .join(",")
+        );
+      }
+      return rows.join("\n");
+    }
+
+    return JSON.stringify(
+      {
+        reportType: "zero-leak-privacy-safe-incident-report",
+        generatedAt: new Date().toISOString(),
+        containsOriginalSensitiveData: false,
+        totalEvents: safeEvents.length,
+        events: safeEvents,
+      },
+      null,
+      2
+    );
+  }
+
   return {
+    CLASSIFICATION_CATEGORIES,
+    createDefaultPolicy,
     createEmptyVault,
     clearVault,
     detectSensitiveItems,
+    classifyDetections,
+    evaluatePolicy,
     tokenisePrompt,
     restoreTokens,
+    prepareGmailSend,
+    createSecurityEvent,
+    exportIncidentReport,
     buildSafeVerificationLog,
   };
 });

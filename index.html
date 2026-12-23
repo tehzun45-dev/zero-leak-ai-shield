@@ -13,7 +13,7 @@
     type="image/svg+xml"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%230f172a' stroke='%2338bdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E"
   />
-  <link rel="stylesheet" href="styles.css?v=20261223d" />
+  <link rel="stylesheet" href="styles.css?v=20261223f" />
 </head>
 <body>
   <!-- ===================================================================
@@ -36,7 +36,7 @@
           <li><a href="#how-zero-leak">How It Works</a></li>
           <li><a href="#simulator">Interactive Demo</a></li>
           <li><a href="#built-for-business">Business</a></li>
-          <li><a href="#platform">Roadmap</a></li>
+          <li><a href="#platform">Console</a></li>
           <li><a href="#pricing">Pricing</a></li>
           <li><a href="#faq">FAQ</a></li>
         </ul>
@@ -44,7 +44,7 @@
 
       <div class="nav-actions">
         <a href="#simulator" class="btn btn-secondary-dark btn-sm">Try Interactive Demo</a>
-        <a href="#platform" class="btn btn-primary btn-sm">Enterprise</a>
+        <a href="#platform" class="btn btn-primary btn-sm">Open Console</a>
       </div>
 
       <button
@@ -73,13 +73,13 @@
       <li><a href="#how-zero-leak">How It Works</a></li>
       <li><a href="#simulator">Interactive Demo</a></li>
       <li><a href="#built-for-business">Business</a></li>
-      <li><a href="#platform">Roadmap</a></li>
+      <li><a href="#platform">Console</a></li>
       <li><a href="#pricing">Pricing</a></li>
       <li><a href="#faq">FAQ</a></li>
     </ul>
     <div class="mobile-drawer-actions">
       <a href="#simulator" class="btn btn-secondary-dark">Try Interactive Demo</a>
-      <a href="#platform" class="btn btn-primary">Explore Enterprise Protection</a>
+      <a href="#platform" class="btn btn-primary">Open Security Console</a>
     </div>
   </div>
 
@@ -90,7 +90,7 @@
           <span class="hero-tagline">The Reversible Privacy Layer for AI.</span>
           <h1>Let Your Team Use AI. Keep Your Business Data Private.</h1>
           <p class="hero-subheadline">
-            Zero-Leak AI Shield is the reversible privacy layer for AI. Detect, mask and locally restore sensitive business information while preserving the context AI needs to deliver useful results.
+            <strong>One AI security platform. One detection engine. One policy system. One security console.</strong> Detect, mask and locally restore sensitive business information across prompts, code, documents, and connected Gmail workflows.
           </p>
           <div class="hero-ctas">
             <a href="#simulator" class="btn btn-primary btn-lg">
@@ -100,7 +100,7 @@
                 <path d="m12 5 7 7-7 7"/>
               </svg>
             </a>
-            <a href="#platform" class="btn btn-secondary-dark btn-lg">Explore Enterprise Protection</a>
+            <a href="#platform" class="btn btn-secondary-dark btn-lg">Explore Security Console</a>
           </div>
           <div class="hero-points-grid">
             <div class="hero-point">
@@ -377,10 +377,36 @@
                 <button type="button" class="mini-btn" id="simToggleRawBtn">View Raw AI</button>
               </div>
               <div class="demo-panel-controls">
+                <button type="button" class="btn btn-primary btn-sm" id="demoSendGmailBtn">Send via Gmail (Keep AI Masked) →</button>
                 <button type="button" class="btn btn-outline btn-sm" id="demoCopyRestoredBtn">Copy Restored Reply</button>
               </div>
             </div>
           </div>
+
+          <!-- Connected Gmail Direct-Send Bridge Bar -->
+          <div class="gmail-bridge-bar" id="gmailBridgeBar">
+            <div class="gmail-bridge-left">
+              <span class="gmail-icon-badge" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                </svg>
+              </span>
+              <div>
+                <div class="gmail-bridge-title">Connected Gmail Bridge <span class="roadmap-pill planned">Simulated Demo</span></div>
+                <div class="gmail-bridge-sub" id="gmailBridgeStatusText">Connected: demo@yourcompany.com — Mask stays ON in AI; originals appear ONLY inside Gmail.</div>
+              </div>
+            </div>
+            <div class="gmail-bridge-right">
+              <label class="switch" aria-label="Toggle connected Gmail account">
+                <input type="checkbox" id="gmailConnectToggle" checked />
+                <span class="switch-slider"></span>
+              </label>
+              <span style="font-size:12px;font-weight:600;color:var(--gray-700);" id="gmailToggleLabel">Gmail Connected</span>
+            </div>
+          </div>
+
+          <!-- Side-by-Side: AI Chat History (Stays Masked) vs Gmail Sent Mail (Originals Restored Only in Gmail) -->
+          <div class="gmail-result-wrap" id="gmailResultWrap" aria-live="polite"></div>
 
           <!-- Step 5: Transparent Security Verification Bar -->
           <div class="verification-bar" id="securityVerificationBar" aria-live="polite">
@@ -615,342 +641,19 @@
          =================================================================== -->
     <section class="section section-white" id="platform">
       <div class="container">
-        <!-- Interactive Enterprise Control Plane Console -->
-        <div class="control-plane" id="controlPlane">
-          <div class="cp-header">
-            <div class="cp-title-wrap">
-              <span class="cp-title">Zero-Leak Enterprise Control Plane</span>
-              <span class="cp-env-badge">Interactive Demo</span>
-            </div>
-            <div class="cp-tabs" role="tablist" aria-label="Control plane workspaces">
-              <button type="button" class="cp-tab active" role="tab" aria-selected="true" data-cp-tab="agents">IDE Hooks, MCP &amp; OTel</button>
-              <button type="button" class="cp-tab" role="tab" aria-selected="false" data-cp-tab="codemask">Client Code Masking</button>
-              <button type="button" class="cp-tab" role="tab" aria-selected="false" data-cp-tab="saas">12+ SaaS, Access &amp; Email</button>
-              <button type="button" class="cp-tab" role="tab" aria-selected="false" data-cp-tab="lineage">Lineage, Shadow AI &amp; Investigation</button>
-              <button type="button" class="cp-tab" role="tab" aria-selected="false" data-cp-tab="policy">Unified Policy Set</button>
-            </div>
-          </div>
+        <div class="section-header" style="max-width:780px;">
+          <span class="section-eyebrow">Unified AI Security Platform</span>
+          <h2>One AI security platform. One detection engine. One policy system. One security console.</h2>
+          <p>
+            Explore all 10 workspace modules powered by our shared local engine (<span class="mono">privacy-engine.js</span>). Switch between <strong>Admin View</strong> and <strong>Employee View</strong> inside the console to inspect role-based separation.
+          </p>
+        </div>
 
-          <div class="cp-body">
-            <!-- TAB 1B: Client-Project Code Masking for AI Coding Agents -->
-            <div class="cp-panel" id="cpPanel-codemask" role="tabpanel">
-              <div class="cp-box" style="margin-bottom:18px;">
-                <div class="cp-box-header">
-                  <div>
-                    <div class="cp-box-title">Client-Project Code Masking for AI Coding Agents</div>
-                    <div class="cp-box-sub">Anonymize client names, internal URLs, DB URIs, S3 buckets, org scopes &amp; secrets while keeping code syntax valid — then restore patches locally in your IDE.</div>
-                  </div>
-                  <span class="cap-mode-pill local">Syntax-Safe · Reversible</span>
-                </div>
-
-                <div class="code-mask-toolbar">
-                  <div class="code-mask-controls">
-                    <label for="clientProfileSelect" class="sr-only">Client project profile</label>
-                    <select id="clientProfileSelect" class="code-select" aria-label="Client project profile">
-                      <option value="acme">Client: AcmeCorp — Project Apollo</option>
-                      <option value="finbank">Client: FinBank — Core Ledger</option>
-                    </select>
-                    <label for="devAgentSelect" class="sr-only">Target AI coding agent</label>
-                    <select id="devAgentSelect" class="code-select" aria-label="Target AI coding agent">
-                      <option value="Claude Code">Agent: Claude Code</option>
-                      <option value="Cursor">Agent: Cursor</option>
-                      <option value="VS Code Copilot">Agent: VS Code Copilot</option>
-                    </select>
-                  </div>
-                  <span class="cp-box-sub mono" id="codeMaskProfileHint">0 bytes leave IDE unmasked</span>
-                </div>
-
-                <div class="code-profile-bar">
-                  <span class="code-profile-label">Client Aliases:</span>
-                  <div id="codeAliasTags" class="blocklist-tags"></div>
-                  <form class="code-alias-form" id="codeAliasForm">
-                    <label for="codeAliasInput" class="sr-only">Add client identifier to mask</label>
-                    <input type="text" id="codeAliasInput" class="code-alias-input" placeholder="e.g. apollo_prod" maxlength="40" />
-                    <button type="submit" class="btn btn-dark btn-sm">Add</button>
-                  </form>
-                </div>
-
-                <div class="code-sample-row" role="group" aria-label="Load client code sample">
-                  <span class="sample-bar-label">Load Code Sample:</span>
-                  <button type="button" class="sample-btn active" data-code-sample="api">API &amp; DB Config</button>
-                  <button type="button" class="sample-btn" data-code-sample="sdk">Client SDK &amp; Auth</button>
-                  <button type="button" class="sample-btn" data-code-sample="env">Terraform / .env</button>
-                </div>
-
-                <div class="code-editor-wrap" id="codeEditorWrap">
-                  <div class="code-editor-bar">
-                    <span id="codeFileName">billing-service.ts</span>
-                    <span id="codeDetectedCount">Scanning locally…</span>
-                  </div>
-                  <label for="devCodeInput" class="sr-only">Developer source code input</label>
-                  <textarea id="devCodeInput" class="code-textarea" spellcheck="false"></textarea>
-                </div>
-
-                <div class="code-status-bar warn" id="codeStatusBar">
-                  <span class="code-status-text" id="codeStatusText"></span>
-                  <div class="code-status-actions" id="codeStatusActions"></div>
-                </div>
-
-                <div id="codeRoundtripWrap" style="display:none;">
-                  <div class="reply-split-grid">
-                    <div class="reply-pane reply-pane-cloud">
-                      <div class="reply-pane-head">
-                        <span id="codeAgentPaneTitle">What Claude Code Sees &amp; Returns</span>
-                        <span class="reply-pane-badge safe">0 Client Leaks</span>
-                      </div>
-                      <pre class="code-pane-pre" id="codeAgentPanePre"></pre>
-                    </div>
-                    <div class="reply-pane reply-pane-local">
-                      <div class="reply-pane-head">
-                        <span>Patched Code Restored in Your IDE</span>
-                        <span class="reply-pane-badge local">Restored in RAM</span>
-                      </div>
-                      <pre class="code-pane-pre" id="codeLocalPanePre"></pre>
-                    </div>
-                  </div>
-                  <div class="reply-actions-row">
-                    <button type="button" class="restore-inline-btn" id="copyMaskedCodeBtn">Copy Masked Code</button>
-                    <button type="button" class="restore-inline-btn" id="copyRestoredCodeBtn">Copy Restored Patch</button>
-                  </div>
-                  <p class="code-syntax-note">Tokens keep identifier structure intact so agents can refactor types, queries, and error handling accurately without ever learning the client's name or credentials.</p>
-                </div>
-              </div>
-
-              <div class="cp-box">
-                <div class="cp-box-header">
-                  <div>
-                    <div class="cp-box-title">Client Code Token Vault (Ephemeral RAM Map)</div>
-                    <div class="cp-box-sub">Every masked client identifier maps deterministically back to your local workspace</div>
-                  </div>
-                  <span class="cp-box-sub mono" id="codeVaultCount">0 mappings</span>
-                </div>
-                <div id="codeVaultList" class="vault-list">
-                  <div class="vault-empty">Click <strong>Mask Code for AI Agent</strong> above to generate the reversible local mapping.</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- TAB 1: IDE Hooks, MCP Inventory & OpenTelemetry -->
-            <div class="cp-panel active" id="cpPanel-agents" role="tabpanel">
-              <div class="cp-split">
-                <div class="cp-box">
-                  <div class="cp-box-header">
-                    <div>
-                      <div class="cp-box-title">Hooks Enforcement (Cursor, Claude Code, VS Code)</div>
-                      <div class="cp-box-sub">Toggle enforcement across prompts, MCP tool calls, tool responses &amp; shell commands</div>
-                    </div>
-                    <button type="button" class="btn btn-dark btn-sm" id="testHookBtn">Test Hook Block</button>
-                  </div>
-                  <div id="hooksMatrix"></div>
-                </div>
-
-                <div class="cp-box">
-                  <div class="cp-box-header">
-                    <div>
-                      <div class="cp-box-title">OpenTelemetry Audit Trail (Claude Code)</div>
-                      <div class="cp-box-sub">Structured OTel spans emitted on prompt, MCP, and shell checks</div>
-                    </div>
-                    <button type="button" class="btn btn-outline btn-sm" id="emitOtelBtn">Emit Sample Span</button>
-                  </div>
-                  <div class="otel-console" id="otelConsole" aria-live="polite"></div>
-                </div>
-              </div>
-
-              <div class="cp-box">
-                <div class="cp-box-header">
-                  <div>
-                    <div class="cp-box-title">MCP Server Discovery &amp; Inventory (Local stdio · Remote HTTP / SSE)</div>
-                    <div class="cp-box-sub">Automatic Shadow MCP detection with per-server risk scoring</div>
-                  </div>
-                  <span class="cp-box-sub mono" id="mcpRiskSummary"></span>
-                </div>
-                <div class="table-scroll">
-                  <table class="cp-table">
-                    <thead>
-                      <tr>
-                        <th>Server</th>
-                        <th>Transport</th>
-                        <th>Discovery</th>
-                        <th>Risk Score</th>
-                        <th>Status</th>
-                        <th>Action</th>
-                      </tr>
-                    </thead>
-                    <tbody id="mcpTableBody"></tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
-            <!-- TAB 2: 12+ SaaS Apps, Access Misconfigurations, Data at Rest & Email Encryption -->
-            <div class="cp-panel" id="cpPanel-saas" role="tabpanel">
-              <div class="cp-box" style="margin-bottom:18px;">
-                <div class="cp-box-header">
-                  <div>
-                    <div class="cp-box-title">Data Discovery, Classification (At Rest) &amp; Exposure Across 12+ SaaS Apps</div>
-                    <div class="cp-box-sub">AI-based content classification finds exposed files and revokes access misconfigurations</div>
-                  </div>
-                  <span class="cp-box-sub mono" id="saasExposureSummary"></span>
-                </div>
-                <div class="saas-apps-strip" id="saasAppsStrip"></div>
-                <div class="table-scroll">
-                  <table class="cp-table">
-                    <thead>
-                      <tr>
-                        <th>App</th>
-                        <th>Asset / Resource</th>
-                        <th>AI Classification</th>
-                        <th>Misconfiguration</th>
-                        <th>Remediation</th>
-                      </tr>
-                    </thead>
-                    <tbody id="saasExposureBody"></tbody>
-                  </table>
-                </div>
-              </div>
-
-              <div class="cp-box">
-                <div class="cp-box-header">
-                  <div>
-                    <div class="cp-box-title">Outbound Email Encryption Preview</div>
-                    <div class="cp-box-sub">Auto-classifies outbound emails and applies client-side envelope encryption</div>
-                  </div>
-                </div>
-                <div class="cp-split" style="margin-bottom:0;">
-                  <div>
-                    <div class="form-group">
-                      <label class="form-label" for="encRecipient">Recipient</label>
-                      <input type="email" id="encRecipient" class="form-input" value="priya.sharma@acmecorp.com" />
-                    </div>
-                    <div class="form-group" style="margin-bottom:12px;">
-                      <label class="form-label" for="encMessage">Email Body</label>
-                      <textarea id="encMessage" class="form-input" rows="3">Attached is signed invoice #INV-8842 for $45,000 regarding Project Apollo.</textarea>
-                    </div>
-                    <button type="button" class="btn btn-dark btn-sm" id="encryptEmailBtn">Classify &amp; Encrypt Email</button>
-                  </div>
-                  <div>
-                    <div style="font-size:12px;font-weight:600;color:var(--gray-700);margin-bottom:6px;">Encrypted Payload &amp; Policy Decision</div>
-                    <div id="encDecision" style="font-size:12.5px;color:var(--gray-600);">Click <strong>Classify &amp; Encrypt Email</strong> to inspect AI classification and simulated AES-256-GCM envelope output.</div>
-                    <div class="enc-output" id="encOutput" style="display:none;"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- TAB 3: Data Lineage, Shadow AI, Autonomous Investigation & Claude Compliance API -->
-            <div class="cp-panel" id="cpPanel-lineage" role="tabpanel">
-              <div class="cp-box" style="margin-bottom:18px;">
-                <div class="cp-box-header">
-                  <div>
-                    <div class="cp-box-title">AI-Based Data Lineage (End-to-End Movement Trace)</div>
-                    <div class="cp-box-sub">Tracks sensitive files from SaaS storage through endpoints, browsers &amp; AI agents</div>
-                  </div>
-                  <span class="risk-pill risk-high">1 Active Trace</span>
-                </div>
-                <div class="lineage-flow">
-                  <div class="lineage-node">
-                    <strong>1. Google Drive (At Rest)</strong>
-                    <span>Q4_Apollo_Pricing.xlsx · Confidential</span>
-                  </div>
-                  <span class="lineage-arrow">→</span>
-                  <div class="lineage-node">
-                    <strong>2. Endpoint Download</strong>
-                    <span>MacBook-Pro-14 · Browser DLP active</span>
-                  </div>
-                  <span class="lineage-arrow">→</span>
-                  <div class="lineage-node alert">
-                    <strong>3. Claude Code Prompt</strong>
-                    <span>Unmasked $45,000 + sk-proj-... detected</span>
-                  </div>
-                  <span class="lineage-arrow">→</span>
-                  <div class="lineage-node safe">
-                    <strong>4. Auto-Masked &amp; Logged</strong>
-                    <span>OTel span + alert sent to investigator</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="cp-split">
-                <div class="cp-box">
-                  <div class="cp-box-header">
-                    <div>
-                      <div class="cp-box-title">Shadow AI Discovery (Endpoints &amp; Browsers)</div>
-                      <div class="cp-box-sub">Stop unapproved AI apps from exfiltrating company data</div>
-                    </div>
-                  </div>
-                  <div id="shadowAiList"></div>
-                </div>
-
-                <div class="cp-box">
-                  <div class="cp-box-header">
-                    <div>
-                      <div class="cp-box-title">Autonomous AI Investigation Engine</div>
-                      <div class="cp-box-sub">Automated alert triage, lineage correlation &amp; remediation brief</div>
-                    </div>
-                    <button type="button" class="btn btn-primary btn-sm" id="runInvestigationBtn">Run Investigation</button>
-                  </div>
-                  <div class="inv-steps" id="investigationSteps">
-                    <div class="inv-step">Click <strong>Run Investigation</strong> to simulate autonomous triage on the Project Apollo / Shadow MCP alert.</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="cp-box">
-                <div class="cp-box-header">
-                  <div>
-                    <div class="cp-box-title">Claude Compliance API Monitoring (Claude Enterprise)</div>
-                    <div class="cp-box-sub">Monitor conversations, files, projects, and activity feed in one place</div>
-                  </div>
-                </div>
-                <div class="sub-tabs" role="tablist" aria-label="Claude Compliance API feeds">
-                  <button type="button" class="sub-tab active" data-compliance-tab="conversations">Conversations</button>
-                  <button type="button" class="sub-tab" data-compliance-tab="files">Files</button>
-                  <button type="button" class="sub-tab" data-compliance-tab="projects">Projects</button>
-                  <button type="button" class="sub-tab" data-compliance-tab="activity">Activity Feed</button>
-                </div>
-                <div class="table-scroll">
-                  <table class="cp-table">
-                    <thead>
-                      <tr>
-                        <th>Resource</th>
-                        <th>Owner</th>
-                        <th>Classification</th>
-                        <th>Policy Action</th>
-                        <th>Timestamp</th>
-                      </tr>
-                    </thead>
-                    <tbody id="complianceTableBody"></tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
-            <!-- TAB 4: Unified Policy Set (No-Policy Default) -->
-            <div class="cp-panel" id="cpPanel-policy" role="tabpanel">
-              <div class="cp-split" style="margin-bottom:0;">
-                <div class="cp-box">
-                  <div class="cp-box-header">
-                    <div>
-                      <div class="cp-box-title">One Policy Set Across Endpoint, SaaS &amp; Agents</div>
-                      <div class="cp-box-sub">Ships with a safe <strong>no-policy default</strong> — nothing blocks until you opt in</div>
-                    </div>
-                    <button type="button" class="btn btn-outline btn-sm" id="resetNoPolicyBtn">Reset to No-Policy Default</button>
-                  </div>
-                  <div id="policyRows"></div>
-                </div>
-
-                <div class="cp-box">
-                  <div class="cp-box-header">
-                    <div>
-                      <div class="cp-box-title">Live Policy JSON Export</div>
-                      <div class="cp-box-sub">Push identically to browser extension, MDM, SaaS &amp; IDE hooks</div>
-                    </div>
-                    <button type="button" class="btn btn-dark btn-sm" id="copyPolicyBtn">Copy Policy JSON</button>
-                  </div>
-                  <pre class="policy-json-pre" id="policyJsonPre"></pre>
-                </div>
-              </div>
-            </div>
+        <div class="zlc-shell" id="zlUnifiedConsole" aria-label="Zero-Leak Unified Enterprise Security Console">
+          <aside class="zlc-sidebar" id="zlcSidebar"></aside>
+          <div class="zlc-workspace">
+            <div class="zlc-topbar" id="zlcTopbar"></div>
+            <div class="zlc-main" id="zlcMain" aria-live="polite"></div>
           </div>
         </div>
       </div>
@@ -1247,7 +950,8 @@
   <!-- Toast Notification -->
   <div class="sim-toast" id="simToast" role="status" aria-live="polite"></div>
 
-  <script src="privacy-engine.js?v=20261223d"></script>
-  <script src="app.js?v=20261223d"></script>
+  <script src="privacy-engine.js?v=20261223f"></script>
+  <script src="app.js?v=20261223f"></script>
+  <script src="console.js?v=20261223f"></script>
 </body>
 </html>
