@@ -1008,3 +1008,722 @@
   updateCounterDisplay(false);
   scanAndUpdate();
 })();
+
+/* ==========================================================================
+   Enterprise Platform Suite & Control Plane Interactive Preview
+   100% client-side simulated workspace data covering all 16 capabilities.
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  const capGrid = document.getElementById("capabilitiesGrid");
+  if (!capGrid) return;
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  const toastEl = document.getElementById("simToast");
+  let toastTimer = null;
+  function notify(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2800);
+  }
+
+  // Exact 16 Enterprise Capabilities (note: vendor-neutral name for Autonomous Investigation)
+  const CAPABILITIES = [
+    {
+      cat: "saas",
+      catLabel: "SaaS DLP",
+      mode: "Enterprise",
+      title: "Remove inadvertent sensitive data exposure across 12+ SaaS apps",
+      desc: "Continuously detects and remediates public links, external shares, and exposed secrets across Drive, Slack, GitHub, SharePoint, Notion, and more.",
+      tab: "saas",
+    },
+    {
+      cat: "saas",
+      catLabel: "SaaS Posture",
+      mode: "Enterprise",
+      title: "Revoke data access misconfigurations",
+      desc: "Finds overly permissive ACLs ('Anyone with link', stale external guests) and revokes exposure with one click or automated policy.",
+      tab: "saas",
+    },
+    {
+      cat: "saas",
+      catLabel: "Email Security",
+      mode: "Enterprise",
+      title: "Email encryption",
+      desc: "Automatically classifies outbound mail containing PII or financials and wraps payloads with client-side envelope encryption.",
+      tab: "saas",
+    },
+    {
+      cat: "saas",
+      catLabel: "Classification",
+      mode: "Local + AI",
+      title: "AI-based content classification",
+      desc: "Combines semantic classifiers with pattern detection to label secrets, PII, financials, and confidential M&A language accurately.",
+      tab: "saas",
+    },
+    {
+      cat: "endpoint",
+      catLabel: "Shadow AI",
+      mode: "Endpoint",
+      title: "Prevent Shadow AI",
+      desc: "Discovers unapproved browser AI apps and extensions on employee laptops and lets admins allow, coach, or block usage.",
+      tab: "lineage",
+    },
+    {
+      cat: "endpoint",
+      catLabel: "DLP Protection",
+      mode: "Local + Agent",
+      title: "Stop data exfiltration from Endpoints and Browsers",
+      desc: "Inspects pastes, uploads, and downloads across browsers and managed endpoints before sensitive files leave corporate control.",
+      tab: "lineage",
+    },
+    {
+      cat: "saas",
+      catLabel: "Data Lineage",
+      mode: "Enterprise",
+      title: "AI-based data lineage",
+      desc: "Maps how sensitive files travel from SaaS storage to endpoint downloads, browser tabs, IDE prompts, and outbound channels.",
+      tab: "lineage",
+    },
+    {
+      cat: "endpoint",
+      catLabel: "Investigation",
+      mode: "Autonomous AI",
+      title: "AI-Powered Autonomous Investigation",
+      desc: "Triages alerts automatically by correlating OTel spans, lineage hops, and payload classification into an executive remediation brief.",
+      tab: "lineage",
+    },
+    {
+      cat: "saas",
+      catLabel: "Discovery",
+      mode: "Enterprise",
+      title: "Data discovery and classification (data at rest)",
+      desc: "Scans resting repositories, buckets, and cloud drives to index regulated data before employees ever copy it into AI tools.",
+      tab: "saas",
+    },
+    {
+      cat: "agents",
+      catLabel: "IDE Hooks",
+      mode: "Local Hook",
+      title: "Hooks enforcement on Cursor, Claude Code & VS Code",
+      desc: "Enforces guardrails across developer prompts, MCP tool calls, tool responses, and shell commands inside coding agents.",
+      tab: "agents",
+    },
+    {
+      cat: "agents",
+      catLabel: "MCP Discovery",
+      mode: "Local Agent",
+      title: "Local stdio MCP server discovery and inventory",
+      desc: "Enumerates locally spawned stdio MCP servers from IDE configs and developer processes with full command provenance.",
+      tab: "agents",
+    },
+    {
+      cat: "agents",
+      catLabel: "MCP Discovery",
+      mode: "Enterprise",
+      title: "Remote HTTP and SSE MCP server discovery and inventory",
+      desc: "Inventories remote HTTP and SSE MCP endpoints connected from employee IDEs and agents, flagging unapproved hosts.",
+      tab: "agents",
+    },
+    {
+      cat: "agents",
+      catLabel: "Shadow MCP",
+      mode: "Risk Scoring",
+      title: "Shadow MCP detection with per-server risk scoring",
+      desc: "Scores every discovered MCP server by permission scope, transport security, unsigned source, and sensitive data access.",
+      tab: "agents",
+    },
+    {
+      cat: "agents",
+      catLabel: "Audit Trail",
+      mode: "OpenTelemetry",
+      title: "OpenTelemetry audit trail for Claude Code work",
+      desc: "Exports structured OTel spans covering Claude Code prompts, tool invocations, blocks, and policy decisions to your SIEM.",
+      tab: "agents",
+    },
+    {
+      cat: "agents",
+      catLabel: "Compliance API",
+      mode: "Claude Enterprise",
+      title: "Claude Compliance API monitoring",
+      desc: "Monitors Claude Enterprise conversations, files, projects, and activity feeds continuously for policy violations.",
+      tab: "lineage",
+    },
+    {
+      cat: "policy",
+      catLabel: "Policy Engine",
+      mode: "No-Policy Default",
+      title: "One policy set across endpoint, SaaS and agents",
+      desc: "Define rules once and enforce consistently everywhere — shipping with a safe no-policy default until you explicitly enable enforcement.",
+      tab: "policy",
+    },
+  ];
+
+  // Control Plane State
+  const cpState = {
+    activeFilter: "all",
+    activeTab: "agents",
+    hooks: [
+      {
+        agent: "Cursor",
+        scopes: { Prompts: true, "MCP Tool Calls": true, "Tool Responses": true, Shell: false },
+      },
+      {
+        agent: "Claude Code",
+        scopes: { Prompts: true, "MCP Tool Calls": true, "Tool Responses": true, Shell: true },
+      },
+      {
+        agent: "VS Code",
+        scopes: { Prompts: true, "MCP Tool Calls": false, "Tool Responses": true, Shell: false },
+      },
+    ],
+    mcpServers: [
+      {
+        name: "unknown-db-query-mcp",
+        detail: "npx -y @unverified/db-mcp",
+        transport: "stdio",
+        shadow: true,
+        risk: 92,
+        status: "flagged",
+      },
+      {
+        name: "ext-analytics-sse",
+        detail: "https://mcp.thirdparty-ai.io/sse",
+        transport: "SSE",
+        shadow: true,
+        risk: 78,
+        status: "flagged",
+      },
+      {
+        name: "corp-jira-remote",
+        detail: "https://mcp.internal.acme/http",
+        transport: "HTTP",
+        shadow: false,
+        risk: 34,
+        status: "approved",
+      },
+      {
+        name: "local-git-readonly",
+        detail: "/usr/local/bin/mcp-git --ro",
+        transport: "stdio",
+        shadow: false,
+        risk: 14,
+        status: "approved",
+      },
+    ],
+    otelSpans: [
+      {
+        ts: "06:34:12Z",
+        trace: "tr_8a2f1c",
+        span: "claude_code.prompt.scan",
+        action: "MASKED",
+        detail: "tokens=[API_KEY_1]",
+        cls: "allowed",
+      },
+      {
+        ts: "06:35:04Z",
+        trace: "tr_91e04b",
+        span: "claude_code.mcp.tool_call",
+        action: "BLOCKED",
+        detail: "server=unknown-db-query-mcp risk=92",
+        cls: "blocked",
+      },
+    ],
+    saasApps: [
+      { name: "Google Drive", flagged: true },
+      { name: "Slack", flagged: true },
+      { name: "GitHub", flagged: true },
+      { name: "SharePoint", flagged: false },
+      { name: "OneDrive", flagged: false },
+      { name: "Jira", flagged: false },
+      { name: "Confluence", flagged: false },
+      { name: "Notion", flagged: true },
+      { name: "Box", flagged: false },
+      { name: "Dropbox", flagged: false },
+      { name: "Salesforce", flagged: false },
+      { name: "Gmail / Exchange", flagged: false },
+    ],
+    exposures: [
+      {
+        id: "exp1",
+        app: "Google Drive",
+        asset: "Q4_Apollo_Pricing.xlsx",
+        classification: "Financial · Confidential",
+        clsType: "default",
+        issue: "Anyone with link can view",
+        fixed: false,
+      },
+      {
+        id: "exp2",
+        app: "Slack",
+        asset: "#eng-deploys (snippet)",
+        classification: "API Secret",
+        clsType: "secret",
+        issue: "OpenAI prod key posted publicly",
+        fixed: false,
+      },
+      {
+        id: "exp3",
+        app: "GitHub",
+        asset: "acme/billing-scripts",
+        classification: "Credential · PII",
+        clsType: "secret",
+        issue: "Hardcoded key in public gist",
+        fixed: false,
+      },
+      {
+        id: "exp4",
+        app: "Notion",
+        asset: "Client Onboarding SOP",
+        classification: "PII · Invoice",
+        clsType: "default",
+        issue: "External guest edit enabled",
+        fixed: false,
+      },
+    ],
+    shadowAI: [
+      { id: "sh1", name: "FreePDF-GPT Chrome Extension", info: "14 endpoints · Uploads raw PDFs", blocked: false },
+      { id: "sh2", name: "QuickSummary.ai (Web)", info: "7 endpoints · Unapproved domain", blocked: false },
+      { id: "sh3", name: "Claude Enterprise (Corp)", info: "Approved SSO workspace", blocked: false, approved: true },
+    ],
+    complianceTab: "conversations",
+    complianceData: {
+      conversations: [
+        { res: "Conv #4812 — Q4 Apollo summary", owner: "m.patel@acme.com", cls: "Confidential", action: "Masked", ts: "6m ago" },
+        { res: "Conv #4809 — Refund email draft", owner: "s.chen@acme.com", cls: "PII · Amount", action: "Masked", ts: "18m ago" },
+      ],
+      files: [
+        { res: "board_forecast_v3.csv", owner: "finance@acme.com", cls: "Financial", action: "Quarantined", ts: "22m ago" },
+        { res: "api_gateway_log.txt", owner: "d.kumar@acme.com", cls: "API Secret", action: "Redacted", ts: "1h ago" },
+      ],
+      projects: [
+        { res: "Project Apollo — Legal Review", owner: "legal@acme.com", cls: "M&A Restricted", action: "Policy Enforced", ts: "2h ago" },
+        { res: "Customer Success Playbook", owner: "cs@acme.com", cls: "Internal", action: "Allowed", ts: "3h ago" },
+      ],
+      activity: [
+        { res: "External share attempt blocked", owner: "m.patel@acme.com", cls: "Confidential", action: "Blocked", ts: "4m ago" },
+        { res: "OTel sink sync succeeded", owner: "system", cls: "Audit", action: "Logged", ts: "12m ago" },
+      ],
+    },
+    // Unified Policy Set starts in SAFE NO-POLICY DEFAULT (all enforcement off)
+    policies: [
+      {
+        id: "mask_secrets",
+        name: "Mask API keys & credentials",
+        desc: "Tokenize secrets before leaving browser or IDE",
+        scopes: ["Browser", "Endpoint", "Agents"],
+        enabled: false,
+      },
+      {
+        id: "block_shadow_mcp",
+        name: "Block unapproved Shadow MCP servers",
+        desc: "Deny stdio/HTTP/SSE MCP servers scoring >= 75 risk",
+        scopes: ["Agents", "Endpoint"],
+        enabled: false,
+      },
+      {
+        id: "encrypt_pii_email",
+        name: "Encrypt outbound emails with PII/financials",
+        desc: "Apply AES-256 envelope encryption automatically",
+        scopes: ["SaaS", "Endpoint"],
+        enabled: false,
+      },
+      {
+        id: "revoke_public_links",
+        name: "Auto-revoke public SaaS share links",
+        desc: "Remediate 'Anyone with link' misconfigurations across 12+ apps",
+        scopes: ["SaaS"],
+        enabled: false,
+      },
+      {
+        id: "ide_hooks_hard_block",
+        name: "Enforce hard-block IDE shell hooks",
+        desc: "Stop dangerous shell commands exfiltrating .env or keys",
+        scopes: ["Agents"],
+        enabled: false,
+      },
+    ],
+  };
+
+  function switchCpTab(tabName) {
+    cpState.activeTab = tabName;
+    document.querySelectorAll(".cp-tab").forEach((btn) => {
+      const active = btn.dataset.cpTab === tabName;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+    document.querySelectorAll(".cp-panel").forEach((panel) => {
+      panel.classList.toggle("active", panel.id === `cpPanel-${tabName}`);
+    });
+  }
+
+  // Render 16 Capability Cards
+  function renderCapabilities() {
+    capGrid.innerHTML = CAPABILITIES.map((c) => {
+      const hidden = cpState.activeFilter !== "all" && c.cat !== cpState.activeFilter;
+      const pillCls = c.mode.includes("Local") || c.mode.includes("No-Policy") ? "cap-mode-pill local" : "cap-mode-pill";
+      return `
+        <article class="cap-card${hidden ? " hidden" : ""}">
+          <div class="cap-meta-row">
+            <span class="cap-cat-tag">${esc(c.catLabel)}</span>
+            <span class="${pillCls}">${esc(c.mode)}</span>
+          </div>
+          <h3>${esc(c.title)}</h3>
+          <p>${esc(c.desc)}</p>
+          <button type="button" class="cap-preview-link" data-jump-tab="${esc(c.tab)}">
+            Preview in Console →
+          </button>
+        </article>
+      `;
+    }).join("");
+
+    capGrid.querySelectorAll("[data-jump-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        switchCpTab(btn.dataset.jumpTab);
+        const cp = document.getElementById("controlPlane");
+        if (cp) cp.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+  }
+
+  document.querySelectorAll("[data-cap-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      cpState.activeFilter = btn.dataset.capFilter;
+      document.querySelectorAll("[data-cap-filter]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.capFilter === cpState.activeFilter);
+      });
+      renderCapabilities();
+    });
+  });
+
+  document.querySelectorAll(".cp-tab").forEach((tab) => {
+    tab.addEventListener("click", () => switchCpTab(tab.dataset.cpTab));
+  });
+
+  // Tab 1: Hooks Matrix, MCP Table & OTel Audit Log
+  function renderHooks() {
+    const el = document.getElementById("hooksMatrix");
+    el.innerHTML = cpState.hooks
+      .map(
+        (h, hi) => `
+        <div class="hook-row">
+          <span class="hook-agent-name">${esc(h.agent)}</span>
+          <div class="hook-scopes">
+            ${Object.entries(h.scopes)
+              .map(
+                ([scope, on]) =>
+                  `<button type="button" class="hook-chip${on ? " on" : ""}" data-hi="${hi}" data-scope="${esc(scope)}">${on ? "✓ " : ""}${esc(scope)}</button>`
+              )
+              .join("")}
+          </div>
+        </div>
+      `
+      )
+      .join("");
+
+    el.querySelectorAll(".hook-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const hi = Number(btn.dataset.hi);
+        const scope = btn.dataset.scope;
+        cpState.hooks[hi].scopes[scope] = !cpState.hooks[hi].scopes[scope];
+        renderHooks();
+        notify(`${cpState.hooks[hi].agent} ${scope} hook ${cpState.hooks[hi].scopes[scope] ? "enabled" : "paused"}.`);
+      });
+    });
+  }
+
+  function renderMcpTable() {
+    const tbody = document.getElementById("mcpTableBody");
+    const summary = document.getElementById("mcpRiskSummary");
+    const shadowCount = cpState.mcpServers.filter((s) => s.shadow && s.status !== "blocked").length;
+    summary.textContent = `${cpState.mcpServers.length} servers · ${shadowCount} unblocked Shadow MCP`;
+
+    tbody.innerHTML = cpState.mcpServers
+      .map((s, i) => {
+        const riskCls = s.risk >= 75 ? "risk-high" : s.risk >= 40 ? "risk-med" : "risk-low";
+        const statusText = s.status === "blocked" ? "Blocked" : s.status === "approved" ? "Approved" : "Review";
+        const btnLabel = s.status === "blocked" ? "Approve" : "Block";
+        return `
+          <tr>
+            <td>
+              <strong style="color:var(--gray-900);display:block">${esc(s.name)}${s.shadow ? '<span class="shadow-badge">Shadow</span>' : ""}</strong>
+              <span class="mono" style="font-size:11px;color:var(--gray-500)">${esc(s.detail)}</span>
+            </td>
+            <td><span class="transport-pill">${esc(s.transport)}</span></td>
+            <td>${s.shadow ? "Unregistered" : "Managed"}</td>
+            <td><span class="risk-pill ${riskCls}">${s.risk}/100</span></td>
+            <td>${esc(statusText)}</td>
+            <td><button type="button" class="btn ${s.status === "blocked" ? "btn-outline" : "btn-dark"} btn-sm" data-mcp-idx="${i}">${btnLabel}</button></td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    tbody.querySelectorAll("[data-mcp-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const s = cpState.mcpServers[Number(btn.dataset.mcpIdx)];
+        s.status = s.status === "blocked" ? "approved" : "blocked";
+        if (s.status === "blocked") {
+          appendOtel("claude_code.mcp.policy", "BLOCKED", `server=${s.name} transport=${s.transport}`, "blocked");
+        } else {
+          appendOtel("claude_code.mcp.policy", "APPROVED", `server=${s.name} transport=${s.transport}`, "allowed");
+        }
+        renderMcpTable();
+        notify(`${s.name} ${s.status}.`);
+      });
+    });
+  }
+
+  function renderOtel() {
+    const consoleEl = document.getElementById("otelConsole");
+    consoleEl.innerHTML = cpState.otelSpans
+      .map(
+        (sp) =>
+          `<div class="otel-line ${esc(sp.cls)}">[${esc(sp.ts)}] trace=${esc(sp.trace)} span=${esc(sp.span)} action=${esc(sp.action)} ${esc(sp.detail)}</div>`
+      )
+      .join("");
+  }
+
+  function appendOtel(span, action, detail, cls) {
+    const now = new Date().toISOString().slice(11, 19) + "Z";
+    const trace = "tr_" + Math.random().toString(16).slice(2, 8);
+    cpState.otelSpans.unshift({ ts: now, trace, span, action, detail, cls });
+    if (cpState.otelSpans.length > 10) cpState.otelSpans.pop();
+    renderOtel();
+  }
+
+  document.getElementById("testHookBtn").addEventListener("click", () => {
+    appendOtel(
+      "claude_code.shell.pre_exec",
+      "BLOCKED",
+      'cmd="curl -d @.env ..." reason=SECRET_EXFIL',
+      "blocked"
+    );
+    notify("Claude Code shell hook blocked .env exfiltration (OTel logged).");
+  });
+
+  document.getElementById("emitOtelBtn").addEventListener("click", () => {
+    appendOtel(
+      "claude_code.tool_response.scan",
+      "MASKED",
+      "tokens=[EMAIL_1],[AMOUNT_1] latency_ms=1.4",
+      "allowed"
+    );
+    notify("Sample OpenTelemetry span emitted.");
+  });
+
+  // Tab 2: 12+ SaaS Apps Exposure, Access Revocation & Email Encryption
+  function renderSaas() {
+    document.getElementById("saasAppsStrip").innerHTML = cpState.saasApps
+      .map((a) => `<span class="saas-app-pill${a.flagged ? " flagged" : ""}">${esc(a.name)}</span>`)
+      .join("");
+
+    const openCount = cpState.exposures.filter((e) => !e.fixed).length;
+    document.getElementById("saasExposureSummary").textContent = `12 connected apps · ${openCount} open exposures`;
+
+    const tbody = document.getElementById("saasExposureBody");
+    tbody.innerHTML = cpState.exposures
+      .map(
+        (e, i) => `
+        <tr>
+          <td><strong style="color:var(--gray-900)">${esc(e.app)}</strong></td>
+          <td class="mono" style="font-size:11.5px">${esc(e.asset)}</td>
+          <td><span class="class-badge${e.clsType === "secret" ? " secret" : ""}">${esc(e.classification)}</span></td>
+          <td>${esc(e.issue)}</td>
+          <td>
+            ${
+              e.fixed
+                ? '<span class="status-remediated">✓ Access Revoked</span>'
+                : `<button type="button" class="btn btn-dark btn-sm" data-exp-idx="${i}">Revoke / Fix</button>`
+            }
+          </td>
+        </tr>
+      `
+      )
+      .join("");
+
+    tbody.querySelectorAll("[data-exp-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const exp = cpState.exposures[Number(btn.dataset.expIdx)];
+        exp.fixed = true;
+        const appObj = cpState.saasApps.find((a) => a.name === exp.app);
+        if (appObj) appObj.flagged = false;
+        renderSaas();
+        notify(`Revoked exposure on ${exp.app} (${exp.asset}).`);
+      });
+    });
+  }
+
+  document.getElementById("encryptEmailBtn").addEventListener("click", () => {
+    const rec = document.getElementById("encRecipient").value.trim() || "recipient@example.com";
+    const msg = document.getElementById("encMessage").value;
+    const labels = [];
+    if (/@/.test(msg) || /#?INV/i.test(msg)) labels.push("Client / Invoice");
+    if (/[$€£]\d/.test(msg)) labels.push("Financial");
+    if (/Project Apollo/i.test(msg)) labels.push("Confidential Codename");
+    if (/sk-/.test(msg)) labels.push("API Secret");
+    if (labels.length === 0) labels.push("Standard Internal");
+
+    const encoded = btoa(unescape(encodeURIComponent(`${rec}|${msg}`))).slice(0, 96);
+    document.getElementById("encDecision").innerHTML = `AI Classification: <strong>${esc(labels.join(", "))}</strong> → Policy: <strong>AES-256-GCM Envelope Encryption (simulated)</strong>`;
+    const outEl = document.getElementById("encOutput");
+    outEl.style.display = "block";
+    outEl.textContent = `-----BEGIN ZERO-LEAK ENCRYPTED MAIL-----\nTo: ${rec}\nCipher: AES-256-GCM (Key Wrapped Locally)\nPayload: ${encoded}...\n-----END ZERO-LEAK ENCRYPTED MAIL-----`;
+    notify("Email classified and wrapped in encrypted envelope preview.");
+  });
+
+  // Tab 3: Shadow AI, Autonomous Investigation & Claude Compliance API
+  function renderShadowAI() {
+    const el = document.getElementById("shadowAiList");
+    el.innerHTML = cpState.shadowAI
+      .map(
+        (s, i) => `
+        <div class="shadow-item">
+          <div>
+            <strong>${esc(s.name)}</strong>
+            <span>${esc(s.info)}</span>
+          </div>
+          ${
+            s.approved
+              ? '<span class="cap-mode-pill local">Approved</span>'
+              : `<button type="button" class="btn ${s.blocked ? "btn-outline" : "btn-dark"} btn-sm" data-sh-idx="${i}">${s.blocked ? "Unblock" : "Block"}</button>`
+          }
+        </div>
+      `
+      )
+      .join("");
+
+    el.querySelectorAll("[data-sh-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const s = cpState.shadowAI[Number(btn.dataset.shIdx)];
+        s.blocked = !s.blocked;
+        renderShadowAI();
+        notify(`${s.name} ${s.blocked ? "blocked on endpoints & browsers" : "allowed"}.`);
+      });
+    });
+  }
+
+  document.getElementById("runInvestigationBtn").addEventListener("click", () => {
+    const container = document.getElementById("investigationSteps");
+    const steps = [
+      "1. Correlated OTel span tr_91e04b with Google Drive lineage for Q4_Apollo_Pricing.xlsx.",
+      "2. Identified unverified stdio server unknown-db-query-mcp (risk score 92/100).",
+      "3. Classified leaked payload: Financial ($45,000) + API key (sk-proj-...) — masked before egress.",
+      "4. Recommendation: Block Shadow MCP server and revoke public link on Q4_Apollo_Pricing.xlsx.",
+    ];
+    container.innerHTML = "";
+    steps.forEach((txt, idx) => {
+      setTimeout(() => {
+        const div = document.createElement("div");
+        div.className = "inv-step done";
+        div.textContent = "✓ " + txt;
+        container.appendChild(div);
+      }, idx * 240);
+    });
+    notify("Autonomous investigation completed (simulated triage).");
+  });
+
+  function renderCompliance() {
+    const rows = cpState.complianceData[cpState.complianceTab] || [];
+    document.getElementById("complianceTableBody").innerHTML = rows
+      .map(
+        (r) => `
+        <tr>
+          <td><strong style="color:var(--gray-900)">${esc(r.res)}</strong></td>
+          <td class="mono" style="font-size:11.5px">${esc(r.owner)}</td>
+          <td><span class="class-badge">${esc(r.cls)}</span></td>
+          <td>${esc(r.action)}</td>
+          <td style="color:var(--gray-500)">${esc(r.ts)}</td>
+        </tr>
+      `
+      )
+      .join("");
+  }
+
+  document.querySelectorAll("[data-compliance-tab]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      cpState.complianceTab = tab.dataset.complianceTab;
+      document.querySelectorAll("[data-compliance-tab]").forEach((t) => {
+        t.classList.toggle("active", t.dataset.complianceTab === cpState.complianceTab);
+      });
+      renderCompliance();
+    });
+  });
+
+  // Tab 4: Unified Policy Set (No-Policy Default)
+  function renderPolicies() {
+    const el = document.getElementById("policyRows");
+    el.innerHTML = cpState.policies
+      .map(
+        (p, i) => `
+        <div class="policy-row">
+          <div>
+            <strong>${esc(p.name)}</strong>
+            <small>${esc(p.desc)}</small>
+            <div class="policy-scopes">
+              ${p.scopes.map((sc) => `<span class="policy-scope-chip">${esc(sc)}</span>`).join("")}
+            </div>
+          </div>
+          <label class="switch" aria-label="Toggle ${esc(p.name)}">
+            <input type="checkbox" data-pol-idx="${i}" ${p.enabled ? "checked" : ""} />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+      `
+      )
+      .join("");
+
+    el.querySelectorAll("[data-pol-idx]").forEach((chk) => {
+      chk.addEventListener("change", () => {
+        cpState.policies[Number(chk.dataset.polIdx)].enabled = chk.checked;
+        renderPolicyJson();
+      });
+    });
+
+    renderPolicyJson();
+  }
+
+  function renderPolicyJson() {
+    const activeCount = cpState.policies.filter((p) => p.enabled).length;
+    const payload = {
+      schema: "zero-leak.policy/v1",
+      defaultMode: activeCount === 0 ? "NO_POLICY_MONITOR_ONLY" : "CUSTOM_ENFORCE",
+      scopes: ["endpoint", "browser", "saas", "agents"],
+      rules: Object.fromEntries(cpState.policies.map((p) => [p.id, p.enabled ? "enforce" : "off"])),
+    };
+    document.getElementById("policyJsonPre").textContent = JSON.stringify(payload, null, 2);
+  }
+
+  document.getElementById("resetNoPolicyBtn").addEventListener("click", () => {
+    cpState.policies.forEach((p) => (p.enabled = false));
+    renderPolicies();
+    notify("Reset to safe no-policy default (monitor only).");
+  });
+
+  document.getElementById("copyPolicyBtn").addEventListener("click", () => {
+    const json = document.getElementById("policyJsonPre").textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(json).catch(() => {});
+    notify("Unified Policy JSON copied.");
+  });
+
+  // Initial render
+  renderCapabilities();
+  renderHooks();
+  renderMcpTable();
+  renderOtel();
+  renderSaas();
+  renderShadowAI();
+  renderCompliance();
+  renderPolicies();
+})();

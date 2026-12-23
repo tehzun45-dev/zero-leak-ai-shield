@@ -36,6 +36,7 @@
           <li><a href="#simulator">Live Demo</a></li>
           <li><a href="#how-it-works">How It Works</a></li>
           <li><a href="#security">Protection</a></li>
+          <li><a href="#platform">Platform</a></li>
           <li><a href="#pricing">Pricing</a></li>
           <li><a href="#faq">FAQ</a></li>
         </ul>
@@ -72,6 +73,7 @@
       <li><a href="#simulator">Live Demo</a></li>
       <li><a href="#how-it-works">How It Works</a></li>
       <li><a href="#security">Protection</a></li>
+      <li><a href="#platform">Platform</a></li>
       <li><a href="#pricing">Pricing</a></li>
       <li><a href="#faq">FAQ</a></li>
     </ul>
@@ -682,9 +684,279 @@
     </section>
 
     <!-- ===================================================================
+         Section 4B: Unified Enterprise Platform Suite (16 Capabilities)
+         =================================================================== -->
+    <section class="section section-white" id="platform">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Enterprise Platform Suite</span>
+          <h2>One security plane for SaaS, Email, Endpoints &amp; AI Agents</h2>
+          <p>
+            Extend local browser masking into full enterprise data loss prevention — covering 12+ SaaS apps, IDE hooks, MCP server inventory, OpenTelemetry audit trails, Claude Enterprise monitoring, and a unified no-policy-default engine.
+          </p>
+          <span class="platform-notice">
+            Interactive UI preview below — simulated workspace data (no live backend connected yet)
+          </span>
+        </div>
+
+        <!-- Category Filter Tabs -->
+        <div class="filter-tabs" role="tablist" aria-label="Filter platform capabilities">
+          <button type="button" class="filter-tab active" data-cap-filter="all">All Capabilities (16)</button>
+          <button type="button" class="filter-tab" data-cap-filter="saas">SaaS, Email &amp; Data (6)</button>
+          <button type="button" class="filter-tab" data-cap-filter="endpoint">Endpoints &amp; Investigation (3)</button>
+          <button type="button" class="filter-tab" data-cap-filter="agents">AI Agents &amp; MCP (6)</button>
+          <button type="button" class="filter-tab" data-cap-filter="policy">Unified Policy (1)</button>
+        </div>
+
+        <!-- All 16 Capabilities Grid (Populated cleanly from app.js so data stays single-source) -->
+        <div class="capabilities-grid" id="capabilitiesGrid"></div>
+
+        <!-- Interactive Enterprise Control Plane Console -->
+        <div class="control-plane" id="controlPlane">
+          <div class="cp-header">
+            <div class="cp-title-wrap">
+              <span class="cp-title">Zero-Leak Enterprise Control Plane</span>
+              <span class="cp-env-badge">Interactive Demo</span>
+            </div>
+            <div class="cp-tabs" role="tablist" aria-label="Control plane workspaces">
+              <button type="button" class="cp-tab active" role="tab" aria-selected="true" data-cp-tab="agents">IDE Hooks, MCP &amp; OTel</button>
+              <button type="button" class="cp-tab" role="tab" aria-selected="false" data-cp-tab="saas">12+ SaaS, Access &amp; Email</button>
+              <button type="button" class="cp-tab" role="tab" aria-selected="false" data-cp-tab="lineage">Lineage, Shadow AI &amp; Investigation</button>
+              <button type="button" class="cp-tab" role="tab" aria-selected="false" data-cp-tab="policy">Unified Policy Set</button>
+            </div>
+          </div>
+
+          <div class="cp-body">
+            <!-- TAB 1: IDE Hooks, MCP Inventory & OpenTelemetry -->
+            <div class="cp-panel active" id="cpPanel-agents" role="tabpanel">
+              <div class="cp-split">
+                <div class="cp-box">
+                  <div class="cp-box-header">
+                    <div>
+                      <div class="cp-box-title">Hooks Enforcement (Cursor, Claude Code, VS Code)</div>
+                      <div class="cp-box-sub">Toggle enforcement across prompts, MCP tool calls, tool responses &amp; shell commands</div>
+                    </div>
+                    <button type="button" class="btn btn-dark btn-sm" id="testHookBtn">Test Hook Block</button>
+                  </div>
+                  <div id="hooksMatrix"></div>
+                </div>
+
+                <div class="cp-box">
+                  <div class="cp-box-header">
+                    <div>
+                      <div class="cp-box-title">OpenTelemetry Audit Trail (Claude Code)</div>
+                      <div class="cp-box-sub">Structured OTel spans emitted on prompt, MCP, and shell checks</div>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm" id="emitOtelBtn">Emit Sample Span</button>
+                  </div>
+                  <div class="otel-console" id="otelConsole" aria-live="polite"></div>
+                </div>
+              </div>
+
+              <div class="cp-box">
+                <div class="cp-box-header">
+                  <div>
+                    <div class="cp-box-title">MCP Server Discovery &amp; Inventory (Local stdio · Remote HTTP / SSE)</div>
+                    <div class="cp-box-sub">Automatic Shadow MCP detection with per-server risk scoring</div>
+                  </div>
+                  <span class="cp-box-sub mono" id="mcpRiskSummary"></span>
+                </div>
+                <div class="table-scroll">
+                  <table class="cp-table">
+                    <thead>
+                      <tr>
+                        <th>Server</th>
+                        <th>Transport</th>
+                        <th>Discovery</th>
+                        <th>Risk Score</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="mcpTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 2: 12+ SaaS Apps, Access Misconfigurations, Data at Rest & Email Encryption -->
+            <div class="cp-panel" id="cpPanel-saas" role="tabpanel">
+              <div class="cp-box" style="margin-bottom:18px;">
+                <div class="cp-box-header">
+                  <div>
+                    <div class="cp-box-title">Data Discovery, Classification (At Rest) &amp; Exposure Across 12+ SaaS Apps</div>
+                    <div class="cp-box-sub">AI-based content classification finds exposed files and revokes access misconfigurations</div>
+                  </div>
+                  <span class="cp-box-sub mono" id="saasExposureSummary"></span>
+                </div>
+                <div class="saas-apps-strip" id="saasAppsStrip"></div>
+                <div class="table-scroll">
+                  <table class="cp-table">
+                    <thead>
+                      <tr>
+                        <th>App</th>
+                        <th>Asset / Resource</th>
+                        <th>AI Classification</th>
+                        <th>Misconfiguration</th>
+                        <th>Remediation</th>
+                      </tr>
+                    </thead>
+                    <tbody id="saasExposureBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="cp-box">
+                <div class="cp-box-header">
+                  <div>
+                    <div class="cp-box-title">Outbound Email Encryption Preview</div>
+                    <div class="cp-box-sub">Auto-classifies outbound emails and applies client-side envelope encryption</div>
+                  </div>
+                </div>
+                <div class="cp-split" style="margin-bottom:0;">
+                  <div>
+                    <div class="form-group">
+                      <label class="form-label" for="encRecipient">Recipient</label>
+                      <input type="email" id="encRecipient" class="form-input" value="priya.sharma@acmecorp.com" />
+                    </div>
+                    <div class="form-group" style="margin-bottom:12px;">
+                      <label class="form-label" for="encMessage">Email Body</label>
+                      <textarea id="encMessage" class="form-input" rows="3">Attached is signed invoice #INV-8842 for $45,000 regarding Project Apollo.</textarea>
+                    </div>
+                    <button type="button" class="btn btn-dark btn-sm" id="encryptEmailBtn">Classify &amp; Encrypt Email</button>
+                  </div>
+                  <div>
+                    <div style="font-size:12px;font-weight:600;color:var(--gray-700);margin-bottom:6px;">Encrypted Payload &amp; Policy Decision</div>
+                    <div id="encDecision" style="font-size:12.5px;color:var(--gray-600);">Click <strong>Classify &amp; Encrypt Email</strong> to inspect AI classification and simulated AES-256-GCM envelope output.</div>
+                    <div class="enc-output" id="encOutput" style="display:none;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 3: Data Lineage, Shadow AI, Autonomous Investigation & Claude Compliance API -->
+            <div class="cp-panel" id="cpPanel-lineage" role="tabpanel">
+              <div class="cp-box" style="margin-bottom:18px;">
+                <div class="cp-box-header">
+                  <div>
+                    <div class="cp-box-title">AI-Based Data Lineage (End-to-End Movement Trace)</div>
+                    <div class="cp-box-sub">Tracks sensitive files from SaaS storage through endpoints, browsers &amp; AI agents</div>
+                  </div>
+                  <span class="risk-pill risk-high">1 Active Trace</span>
+                </div>
+                <div class="lineage-flow">
+                  <div class="lineage-node">
+                    <strong>1. Google Drive (At Rest)</strong>
+                    <span>Q4_Apollo_Pricing.xlsx · Confidential</span>
+                  </div>
+                  <span class="lineage-arrow">→</span>
+                  <div class="lineage-node">
+                    <strong>2. Endpoint Download</strong>
+                    <span>MacBook-Pro-14 · Browser DLP active</span>
+                  </div>
+                  <span class="lineage-arrow">→</span>
+                  <div class="lineage-node alert">
+                    <strong>3. Claude Code Prompt</strong>
+                    <span>Unmasked $45,000 + sk-proj-... detected</span>
+                  </div>
+                  <span class="lineage-arrow">→</span>
+                  <div class="lineage-node safe">
+                    <strong>4. Auto-Masked &amp; Logged</strong>
+                    <span>OTel span + alert sent to investigator</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="cp-split">
+                <div class="cp-box">
+                  <div class="cp-box-header">
+                    <div>
+                      <div class="cp-box-title">Shadow AI Discovery (Endpoints &amp; Browsers)</div>
+                      <div class="cp-box-sub">Stop unapproved AI apps from exfiltrating company data</div>
+                    </div>
+                  </div>
+                  <div id="shadowAiList"></div>
+                </div>
+
+                <div class="cp-box">
+                  <div class="cp-box-header">
+                    <div>
+                      <div class="cp-box-title">Autonomous AI Investigation Engine</div>
+                      <div class="cp-box-sub">Automated alert triage, lineage correlation &amp; remediation brief</div>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" id="runInvestigationBtn">Run Investigation</button>
+                  </div>
+                  <div class="inv-steps" id="investigationSteps">
+                    <div class="inv-step">Click <strong>Run Investigation</strong> to simulate autonomous triage on the Project Apollo / Shadow MCP alert.</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="cp-box">
+                <div class="cp-box-header">
+                  <div>
+                    <div class="cp-box-title">Claude Compliance API Monitoring (Claude Enterprise)</div>
+                    <div class="cp-box-sub">Monitor conversations, files, projects, and activity feed in one place</div>
+                  </div>
+                </div>
+                <div class="sub-tabs" role="tablist" aria-label="Claude Compliance API feeds">
+                  <button type="button" class="sub-tab active" data-compliance-tab="conversations">Conversations</button>
+                  <button type="button" class="sub-tab" data-compliance-tab="files">Files</button>
+                  <button type="button" class="sub-tab" data-compliance-tab="projects">Projects</button>
+                  <button type="button" class="sub-tab" data-compliance-tab="activity">Activity Feed</button>
+                </div>
+                <div class="table-scroll">
+                  <table class="cp-table">
+                    <thead>
+                      <tr>
+                        <th>Resource</th>
+                        <th>Owner</th>
+                        <th>Classification</th>
+                        <th>Policy Action</th>
+                        <th>Timestamp</th>
+                      </tr>
+                    </thead>
+                    <tbody id="complianceTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 4: Unified Policy Set (No-Policy Default) -->
+            <div class="cp-panel" id="cpPanel-policy" role="tabpanel">
+              <div class="cp-split" style="margin-bottom:0;">
+                <div class="cp-box">
+                  <div class="cp-box-header">
+                    <div>
+                      <div class="cp-box-title">One Policy Set Across Endpoint, SaaS &amp; Agents</div>
+                      <div class="cp-box-sub">Ships with a safe <strong>no-policy default</strong> — nothing blocks until you opt in</div>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm" id="resetNoPolicyBtn">Reset to No-Policy Default</button>
+                  </div>
+                  <div id="policyRows"></div>
+                </div>
+
+                <div class="cp-box">
+                  <div class="cp-box-header">
+                    <div>
+                      <div class="cp-box-title">Live Policy JSON Export</div>
+                      <div class="cp-box-sub">Push identically to browser extension, MDM, SaaS &amp; IDE hooks</div>
+                    </div>
+                    <button type="button" class="btn btn-dark btn-sm" id="copyPolicyBtn">Copy Policy JSON</button>
+                  </div>
+                  <pre class="policy-json-pre" id="policyJsonPre"></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
          Section 5: Transparent Pricing
          =================================================================== -->
-    <section class="section section-white" id="pricing">
+    <section class="section section-muted" id="pricing">
       <div class="container">
         <div class="section-header">
           <span class="section-eyebrow">Simple Pricing</span>
@@ -788,23 +1060,23 @@
             <ul class="plan-features">
               <li>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>Custom regex rule packs for internal IDs</span>
+                <span>12+ SaaS exposure remediation, data-at-rest &amp; email encryption</span>
               </li>
               <li>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>SSO / SCIM license provisioning</span>
+                <span>Cursor, Claude Code &amp; VS Code hooks + Shadow MCP risk scoring</span>
               </li>
               <li>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>Security architecture packet &amp; custom DPA</span>
+                <span>OpenTelemetry audit trail &amp; Claude Compliance API monitoring</span>
               </li>
               <li>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>Enforced hard-block policy (prevent unmasked sends)</span>
+                <span>AI data lineage, Shadow AI blocking &amp; autonomous investigation</span>
               </li>
               <li>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>Dedicated onboarding &amp; SLA</span>
+                <span>Unified policy set (no-policy default), SSO/SCIM &amp; dedicated SLA</span>
               </li>
             </ul>
             <button type="button" class="btn btn-outline" data-plan="enterprise">Contact Sales</button>
@@ -816,7 +1088,7 @@
     <!-- ===================================================================
          Section 6: FAQ & Executive Footer
          =================================================================== -->
-    <section class="section section-muted" id="faq">
+    <section class="section section-white" id="faq">
       <div class="container">
         <div class="section-header">
           <span class="section-eyebrow">FAQ</span>
