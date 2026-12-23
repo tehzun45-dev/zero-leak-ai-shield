@@ -1161,6 +1161,14 @@
       tab: "lineage",
     },
     {
+      cat: "agents",
+      catLabel: "Dev Code Masking",
+      mode: "Local · Reversible",
+      title: "Client-project code masking for AI coding agents",
+      desc: "Anonymizes client names, internal domains, DB URIs, S3 buckets, org scopes & secrets inside code with syntax-safe reversible tokens for Cursor, Claude Code & VS Code.",
+      tab: "codemask",
+    },
+    {
       cat: "policy",
       catLabel: "Policy Engine",
       mode: "No-Policy Default",
@@ -1351,6 +1359,13 @@
         name: "Enforce hard-block IDE shell hooks",
         desc: "Stop dangerous shell commands exfiltrating .env or keys",
         scopes: ["Agents"],
+        enabled: false,
+      },
+      {
+        id: "mask_client_code",
+        name: "Mask client identifiers in AI coding agents",
+        desc: "Anonymize client names, DB URIs, S3 buckets & internal URLs before agent calls",
+        scopes: ["Agents", "Endpoint"],
         enabled: false,
       },
     ],
@@ -1717,6 +1732,13 @@
     notify("Unified Policy JSON copied.");
   });
 
+  window.addEventListener("zlas:otel", (ev) => {
+    const d = ev.detail;
+    if (d && d.span) {
+      appendOtel(d.span, d.action || "MASKED", d.detail || "", d.cls || "allowed");
+    }
+  });
+
   // Initial render
   renderCapabilities();
   renderHooks();
@@ -1726,4 +1748,496 @@
   renderShadowAI();
   renderCompliance();
   renderPolicies();
+})();
+
+/* ==========================================================================
+   Client-Project Code Masking Engine (Cursor / Claude Code / VS Code)
+   100% local syntax-safe detection, masking & reversible patch restoration.
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  const devCodeInput = document.getElementById("devCodeInput");
+  if (!devCodeInput) return;
+
+  const clientProfileSelect = document.getElementById("clientProfileSelect");
+  const devAgentSelect = document.getElementById("devAgentSelect");
+  const codeAliasTags = document.getElementById("codeAliasTags");
+  const codeAliasForm = document.getElementById("codeAliasForm");
+  const codeAliasInput = document.getElementById("codeAliasInput");
+  const codeFileName = document.getElementById("codeFileName");
+  const codeDetectedCount = document.getElementById("codeDetectedCount");
+  const codeEditorWrap = document.getElementById("codeEditorWrap");
+  const codeStatusBar = document.getElementById("codeStatusBar");
+  const codeStatusText = document.getElementById("codeStatusText");
+  const codeStatusActions = document.getElementById("codeStatusActions");
+  const codeRoundtripWrap = document.getElementById("codeRoundtripWrap");
+  const codeAgentPaneTitle = document.getElementById("codeAgentPaneTitle");
+  const codeAgentPanePre = document.getElementById("codeAgentPanePre");
+  const codeLocalPanePre = document.getElementById("codeLocalPanePre");
+  const copyMaskedCodeBtn = document.getElementById("copyMaskedCodeBtn");
+  const copyRestoredCodeBtn = document.getElementById("copyRestoredCodeBtn");
+  const codeVaultList = document.getElementById("codeVaultList");
+  const codeVaultCount = document.getElementById("codeVaultCount");
+  const toastEl = document.getElementById("simToast");
+
+  let toastTimer = null;
+  function notify(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2800);
+  }
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function escRegex(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  const PROFILES = {
+    acme: {
+      name: "AcmeCorp — Project Apollo",
+      aliases: ["AcmeCorp", "Project Apollo", "acme_prod_99"],
+      samples: {
+        api: {
+          file: "billing-service.ts",
+          code: `// AcmeCorp — Project Apollo billing client
+import { createClient } from "@acmecorp/billing-sdk";
+
+const DB_URL = "postgres://svc_billing:S3cr3tPass!@prod-db.acmecorp.internal:5432/apollo_prod";
+const API_BASE = "https://api.acmecorp.internal/v2/invoices";
+const ARCHIVE_BUCKET = "s3://acmecorp-client-invoices";
+
+export const billing = createClient({
+  apiKey: "sk-proj-98a7f6d5s4a3f2g1h0j9k8l7",
+  tenantId: "acme_prod_99",
+  endpoint: API_BASE,
+  bucket: ARCHIVE_BUCKET,
+});`,
+        },
+        sdk: {
+          file: "webhook_handler.py",
+          code: `# Client: AcmeCorp (Project Apollo) webhook handler
+WEBHOOK_OWNER = "priya.sharma@acmecorp.com"
+ENDPOINT = "https://hooks.acmecorp.internal/webhooks/billing"
+PROD_KEY = "sk-proj-44m9k2p8q1w7e5r3t6y0u2i4"
+TENANT = "acme_prod_99"
+
+def verify_event(headers: dict, body: bytes) -> bool:
+    return headers.get("X-Client-Org") == "AcmeCorp"`,
+        },
+        env: {
+          file: ".env.production",
+          code: `# AcmeCorp Project Apollo production environment
+AWS_ACCOUNT_ID=481516234209
+DATABASE_URL=postgres://apollo_admin:T0pS3cr3t@db.acmecorp.internal:5432/apollo_prod
+S3_BACKUP_BUCKET=s3://acmecorp-apollo-backups
+CLIENT_SUPPORT_EMAIL=ops@acmecorp.com
+OPENAI_API_KEY=sk-proj-98a7f6d5s4a3f2g1h0j9k8l7`,
+        },
+      },
+    },
+    finbank: {
+      name: "FinBank — Core Ledger",
+      aliases: ["FinBank", "Core Ledger", "finbank_eu_01"],
+      samples: {
+        api: {
+          file: "ledger-sync.ts",
+          code: `// FinBank — Core Ledger reconciliation service
+import { LedgerClient } from "@finbank/core-sdk";
+
+const DB_URL = "postgres://ledger_rw:VaultKey99@eu-db.finbank.internal:5432/core_ledger";
+const API_BASE = "https://ledger.finbank.internal/v1/settlements";
+const EXPORT_BUCKET = "s3://finbank-eu-settlements";
+
+export const client = new LedgerClient({
+  apiKey: "sk-proj-71z8x9c0v2b4n6m8q1w3e5r7",
+  tenantId: "finbank_eu_01",
+  endpoint: API_BASE,
+  bucket: EXPORT_BUCKET,
+});`,
+        },
+        sdk: {
+          file: "settlement_worker.py",
+          code: `# Client: FinBank (Core Ledger)
+COMPLIANCE_CONTACT = "audit@finbank.io"
+INTERNAL_URL = "https://risk.finbank.internal/api/score"
+TENANT = "finbank_eu_01"
+API_SECRET = "sk-proj-33a4s5d6f7g8h9j0k1l2z3x4"
+
+def push_report(payload: dict):
+    return {"org": "FinBank", "url": INTERNAL_URL, "tenant": TENANT}`,
+        },
+        env: {
+          file: ".env.eu-prod",
+          code: `# FinBank Core Ledger EU production config
+AWS_ACCOUNT_ID=902104455667
+DATABASE_URL=postgres://fin_app:EuPass2026!@db.finbank.internal:5432/core_ledger
+S3_AUDIT_BUCKET=s3://finbank-ledger-audit-logs
+ALERT_EMAIL=secops@finbank.io`,
+        },
+      },
+    },
+  };
+
+  const state = {
+    profileKey: "acme",
+    sampleKey: "api",
+    agent: "Claude Code",
+    customAliases: [...PROFILES.acme.aliases],
+    tokenMap: new Map(), // token -> original
+    reverseMap: new Map(), // original.toLowerCase() -> token
+    prefixCount: {},
+    lastRawCode: null,
+    lastMaskedCode: "",
+    lastPatchedMasked: "",
+    justMasked: false,
+  };
+
+  function rangesOverlap(s, e, list) {
+    return list.some((r) => s < r.end && e > r.start);
+  }
+
+  function detectCodeItems(code) {
+    if (!code) return [];
+    const matches = [];
+    const rules = [
+      {
+        prefix: "DB_URI",
+        label: "DB URI",
+        regex: /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^\s"'`]+/gi,
+      },
+      {
+        prefix: "BUCKET",
+        label: "Bucket",
+        regex: /\b(?:s3|gs):\/\/[A-Za-z0-9._-]+(?:\/[^\s"'`]*)?/gi,
+      },
+      {
+        prefix: "API_KEY",
+        label: "API Secret",
+        regex: /\b(?:sk-proj-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{12,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{16,})/g,
+      },
+      {
+        prefix: "URL",
+        label: "Internal URL",
+        regex: /https?:\/\/[A-Za-z0-9.-]*\.(?:internal|corp|local|io|com|net)(?::\d+)?(?:\/[^\s"'`,;)]*)?/gi,
+      },
+      {
+        prefix: "ORG_SCOPE",
+        label: "Org Package",
+        regex: /@[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+/g,
+      },
+      {
+        prefix: "EMAIL",
+        label: "Email",
+        regex: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
+      },
+      {
+        prefix: "AWS_ACCT",
+        label: "Cloud Acct ID",
+        regex: /\b\d{12}\b/g,
+      },
+    ];
+
+    for (const rule of rules) {
+      let m;
+      rule.regex.lastIndex = 0;
+      while ((m = rule.regex.exec(code)) !== null) {
+        const start = m.index;
+        const end = start + m[0].length;
+        if (!rangesOverlap(start, end, matches)) {
+          matches.push({ start, end, text: m[0], prefix: rule.prefix, label: rule.label });
+        }
+      }
+    }
+
+    const aliases = [...state.customAliases]
+      .map((a) => a.trim())
+      .filter(Boolean)
+      .sort((a, b) => b.length - a.length);
+
+    for (const alias of aliases) {
+      const escaped = escRegex(alias);
+      const startsW = /^\w/.test(alias);
+      const endsW = /\w$/.test(alias);
+      const rx = new RegExp(`${startsW ? "\\b" : ""}${escaped}${endsW ? "\\b" : ""}`, "gi");
+      let m;
+      while ((m = rx.exec(code)) !== null) {
+        const start = m.index;
+        const end = start + m[0].length;
+        if (!rangesOverlap(start, end, matches)) {
+          matches.push({ start, end, text: m[0], prefix: "CLIENT", label: "Client Alias" });
+        }
+      }
+    }
+
+    matches.sort((a, b) => a.start - b.start);
+    return matches;
+  }
+
+  function hasCodeTokens(code) {
+    return /\[(?:DB_URI|BUCKET|API_KEY|URL|ORG_SCOPE|EMAIL|AWS_ACCT|CLIENT)_\d+\]/.test(code);
+  }
+
+  function allocate(item) {
+    const key = item.text.toLowerCase();
+    if (state.reverseMap.has(key)) return state.reverseMap.get(key);
+    const idx = (state.prefixCount[item.prefix] || 0) + 1;
+    state.prefixCount[item.prefix] = idx;
+    const tok = `[${item.prefix}_${idx}]`;
+    state.tokenMap.set(tok, item.text);
+    state.reverseMap.set(key, tok);
+    return tok;
+  }
+
+  function renderAliasTags() {
+    if (state.customAliases.length === 0) {
+      codeAliasTags.innerHTML = '<span style="font-size:11.5px;color:var(--gray-500)">No custom aliases added.</span>';
+      return;
+    }
+    codeAliasTags.innerHTML = state.customAliases
+      .map(
+        (term, idx) =>
+          `<span class="blocklist-tag">
+            <span>${esc(term)}</span>
+            <button type="button" class="tag-remove-btn" data-alias-idx="${idx}" aria-label="Remove ${esc(term)}">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </span>`
+      )
+      .join("");
+
+    codeAliasTags.querySelectorAll("[data-alias-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.customAliases.splice(Number(btn.dataset.aliasIdx), 1);
+        renderAliasTags();
+        scanCode();
+      });
+    });
+  }
+
+  function renderVault() {
+    codeVaultCount.textContent = `${state.tokenMap.size} ${state.tokenMap.size === 1 ? "mapping" : "mappings"}`;
+    if (state.tokenMap.size === 0) {
+      codeVaultList.innerHTML =
+        '<div class="vault-empty">Click <strong>Mask Code for AI Agent</strong> above to generate the reversible local mapping.</div>';
+      return;
+    }
+    const rows = [];
+    for (const [tok, orig] of state.tokenMap.entries()) {
+      rows.push(
+        `<div class="vault-row">
+          <span class="vault-token">${esc(tok)}</span>
+          <span class="vault-arrow">↔</span>
+          <span class="vault-original" title="${esc(orig)}">${esc(orig)}</span>
+        </div>`
+      );
+    }
+    codeVaultList.innerHTML = rows.join("");
+  }
+
+  function highlightTokens(text, mode) {
+    let out = esc(text);
+    if (mode === "safe") {
+      return out.replace(
+        /(\[(?:DB_URI|BUCKET|API_KEY|URL|ORG_SCOPE|EMAIL|AWS_ACCT|CLIENT)_\d+\])/g,
+        '<span class="code-tok-safe">$1</span>'
+      );
+    }
+    for (const [tok, orig] of state.tokenMap.entries()) {
+      out = out.split(esc(tok)).join(`<span class="code-tok-restored">${esc(orig)}</span>`);
+    }
+    return out;
+  }
+
+  function restorePlain(text) {
+    let out = text;
+    for (const [tok, orig] of state.tokenMap.entries()) {
+      out = out.split(tok).join(orig);
+    }
+    return out;
+  }
+
+  function scanCode() {
+    const code = devCodeInput.value;
+    const items = detectCodeItems(code);
+    codeEditorWrap.classList.remove("has-leak", "is-safe");
+
+    if (items.length > 0) {
+      state.justMasked = false;
+      codeEditorWrap.classList.add("has-leak");
+      const labels = [...new Set(items.map((x) => x.label))];
+      codeDetectedCount.textContent = `${items.length} client ${items.length === 1 ? "leak" : "leaks"} detected`;
+      codeStatusBar.className = "code-status-bar warn";
+      codeStatusText.textContent = `⚠️ ${items.length} client-project ${items.length === 1 ? "identifier" : "identifiers"} found (${labels.join(", ")})`;
+      codeStatusActions.innerHTML = `<button type="button" class="btn-mask-now" id="maskDevCodeBtn">Mask Code for AI Agent</button>`;
+      document.getElementById("maskDevCodeBtn").addEventListener("click", handleMaskCode);
+      return;
+    }
+
+    if (state.justMasked || hasCodeTokens(code)) {
+      codeEditorWrap.classList.add("is-safe");
+      codeDetectedCount.textContent = "0 client leaks remaining";
+      codeStatusBar.className = "code-status-bar safe";
+      codeStatusText.textContent = `✅ Safe for ${state.agent} — client code masked with reversible tokens.`;
+      codeStatusActions.innerHTML = `
+        <button type="button" class="btn-send-safe" id="previewAgentPatchBtn">Send to ${esc(state.agent)} &amp; Restore Patch →</button>
+        ${state.lastRawCode ? '<button type="button" class="btn-undo-mask" id="undoCodeMaskBtn">Undo</button>' : ""}
+      `;
+      document.getElementById("previewAgentPatchBtn").addEventListener("click", showAgentPatch);
+      const undoBtn = document.getElementById("undoCodeMaskBtn");
+      if (undoBtn) {
+        undoBtn.addEventListener("click", () => {
+          devCodeInput.value = state.lastRawCode;
+          state.lastRawCode = null;
+          state.justMasked = false;
+          codeRoundtripWrap.style.display = "none";
+          scanCode();
+        });
+      }
+      return;
+    }
+
+    codeDetectedCount.textContent = "No client leaks detected";
+    codeStatusBar.className = "code-status-bar";
+    codeStatusText.textContent = "Paste client source code or load a sample above to test masking.";
+    codeStatusActions.innerHTML = "";
+  }
+
+  function handleMaskCode() {
+    const raw = devCodeInput.value;
+    const items = detectCodeItems(raw);
+    if (items.length === 0) return;
+
+    state.lastRawCode = raw;
+    const reps = items.map((item) => ({ ...item, tok: allocate(item) }));
+    let masked = raw;
+    for (let i = reps.length - 1; i >= 0; i--) {
+      masked = masked.slice(0, reps[i].start) + reps[i].tok + masked.slice(reps[i].end);
+    }
+
+    devCodeInput.value = masked;
+    state.lastMaskedCode = masked;
+    state.justMasked = true;
+    renderVault();
+    scanCode();
+
+    window.dispatchEvent(
+      new CustomEvent("zlas:otel", {
+        detail: {
+          span: "claude_code.code_mask.applied",
+          action: "MASKED",
+          detail: `agent="${state.agent}" profile=${state.profileKey} items=${items.length}`,
+          cls: "allowed",
+        },
+      })
+    );
+
+    notify(`Masked ${items.length} client code identifiers locally for ${state.agent}.`);
+  }
+
+  function showAgentPatch() {
+    const masked = devCodeInput.value.trim();
+    if (!masked) return;
+    const patchNote = state.sampleKey === "env"
+      ? `# [${state.agent} Patched Output — Verified safe defaults]\n`
+      : state.sampleKey === "sdk"
+      ? `# [${state.agent} Patched Output — Added retry & signature check]\n`
+      : `// [${state.agent} Patched Output — Added timeout & typed config]\n`;
+
+    const patchedMasked = `${patchNote}${masked}${
+      state.sampleKey === "api" ? `\n// Retry policy added safely without exposing real credentials\n` : ""
+    }`;
+    state.lastPatchedMasked = patchedMasked;
+
+    codeAgentPaneTitle.textContent = `What ${state.agent} Sees & Returns`;
+    codeAgentPanePre.innerHTML = highlightTokens(patchedMasked, "safe");
+    codeLocalPanePre.innerHTML = highlightTokens(patchedMasked, "restored");
+    codeRoundtripWrap.style.display = "block";
+    notify(`${state.agent} patch restored locally in your IDE preview.`);
+  }
+
+  function loadCodeSample(sampleKey) {
+    state.sampleKey = sampleKey;
+    const sample = PROFILES[state.profileKey].samples[sampleKey];
+    codeFileName.textContent = sample.file;
+    devCodeInput.value = sample.code;
+    state.lastRawCode = null;
+    state.justMasked = false;
+    codeRoundtripWrap.style.display = "none";
+    document.querySelectorAll("[data-code-sample]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.codeSample === sampleKey);
+    });
+    scanCode();
+  }
+
+  clientProfileSelect.addEventListener("change", () => {
+    state.profileKey = clientProfileSelect.value;
+    state.customAliases = [...PROFILES[state.profileKey].aliases];
+    state.tokenMap.clear();
+    state.reverseMap.clear();
+    state.prefixCount = {};
+    renderAliasTags();
+    renderVault();
+    loadCodeSample(state.sampleKey);
+    notify(`Switched client profile to ${PROFILES[state.profileKey].name}.`);
+  });
+
+  devAgentSelect.addEventListener("change", () => {
+    state.agent = devAgentSelect.value;
+    scanCode();
+    if (codeRoundtripWrap.style.display === "block") {
+      codeAgentPaneTitle.textContent = `What ${state.agent} Sees & Returns`;
+    }
+  });
+
+  codeAliasForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const term = codeAliasInput.value.trim();
+    if (!term) return;
+    if (state.customAliases.some((a) => a.toLowerCase() === term.toLowerCase())) {
+      notify(`"${term}" is already in this client profile.`);
+      codeAliasInput.value = "";
+      return;
+    }
+    state.customAliases.push(term);
+    codeAliasInput.value = "";
+    renderAliasTags();
+    scanCode();
+    notify(`Added client alias "${term}".`);
+  });
+
+  document.querySelectorAll("[data-code-sample]").forEach((btn) => {
+    btn.addEventListener("click", () => loadCodeSample(btn.dataset.codeSample));
+  });
+
+  devCodeInput.addEventListener("input", () => {
+    if (state.justMasked) state.justMasked = false;
+    scanCode();
+  });
+
+  copyMaskedCodeBtn.addEventListener("click", () => {
+    if (navigator.clipboard) navigator.clipboard.writeText(state.lastMaskedCode || devCodeInput.value).catch(() => {});
+    notify("Copied masked client code (0 client leaks).");
+  });
+
+  copyRestoredCodeBtn.addEventListener("click", () => {
+    const plain = restorePlain(state.lastPatchedMasked || devCodeInput.value);
+    if (navigator.clipboard) navigator.clipboard.writeText(plain).catch(() => {});
+    notify("Copied restored patch with real client identifiers.");
+  });
+
+  // Initial render
+  renderAliasTags();
+  renderVault();
+  loadCodeSample("api");
 })();

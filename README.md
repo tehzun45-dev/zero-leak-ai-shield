@@ -14,8 +14,9 @@ Modern B2B SaaS website and interactive product simulator for **Zero-Leak AI Shi
   - **Custom Company Blocklist** toggle with add/remove terms (default: `Project Apollo`)
 - **How It Works** — 3-step rollout flow plus a 3-column **Claude Round-Trip** showcase.
 - **Privacy Architecture** — On-device data flow boundary diagram and protection categories.
-- **Enterprise Platform Suite (Interactive Preview)** — All 16 capabilities with category filters and a 4-tab Control Plane console:
+- **Enterprise Platform Suite (Interactive Preview)** — All 17 capabilities with category filters and a 5-tab Control Plane console:
   - **IDE Hooks, MCP & OTel** — Cursor, Claude Code & VS Code hooks (prompts, MCP tool calls, tool responses, shell), local `stdio` & remote `HTTP`/`SSE` MCP inventory, Shadow MCP risk scoring, and live OpenTelemetry audit trail.
+  - **Client Code Masking (Dev Agents)** — Multi-client profile masking for developers using Claude Code, Cursor, or VS Code Copilot; swaps client names, internal URLs, DB URIs, S3 buckets, org packages, emails, AWS account IDs, and API keys for syntax-safe reversible tokens, shows the side-by-side restored patch, logs an OTel span, and lets you copy either version.
   - **12+ SaaS, Access & Email** — Data discovery/classification at rest across 12 SaaS apps, access misconfiguration revocation, and simulated AES-256-GCM email encryption.
   - **Lineage, Shadow AI & Investigation** — AI-based data lineage trace, Shadow AI blocking, autonomous AI investigation triage, and Claude Compliance API monitoring (conversations, files, projects, activity feed).
   - **Unified Policy Set** — One policy set across endpoint, browser, SaaS & agents with a safe **no-policy default** and live JSON export.

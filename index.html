@@ -701,14 +701,14 @@
 
         <!-- Category Filter Tabs -->
         <div class="filter-tabs" role="tablist" aria-label="Filter platform capabilities">
-          <button type="button" class="filter-tab active" data-cap-filter="all">All Capabilities (16)</button>
+          <button type="button" class="filter-tab active" data-cap-filter="all">All Capabilities (17)</button>
           <button type="button" class="filter-tab" data-cap-filter="saas">SaaS, Email &amp; Data (6)</button>
           <button type="button" class="filter-tab" data-cap-filter="endpoint">Endpoints &amp; Investigation (3)</button>
-          <button type="button" class="filter-tab" data-cap-filter="agents">AI Agents &amp; MCP (6)</button>
+          <button type="button" class="filter-tab" data-cap-filter="agents">AI Agents &amp; MCP (7)</button>
           <button type="button" class="filter-tab" data-cap-filter="policy">Unified Policy (1)</button>
         </div>
 
-        <!-- All 16 Capabilities Grid (Populated cleanly from app.js so data stays single-source) -->
+        <!-- All 17 Capabilities Grid (Populated cleanly from app.js so data stays single-source) -->
         <div class="capabilities-grid" id="capabilitiesGrid"></div>
 
         <!-- Interactive Enterprise Control Plane Console -->
@@ -720,6 +720,7 @@
             </div>
             <div class="cp-tabs" role="tablist" aria-label="Control plane workspaces">
               <button type="button" class="cp-tab active" role="tab" aria-selected="true" data-cp-tab="agents">IDE Hooks, MCP &amp; OTel</button>
+              <button type="button" class="cp-tab" role="tab" aria-selected="false" data-cp-tab="codemask">Client Code Masking</button>
               <button type="button" class="cp-tab" role="tab" aria-selected="false" data-cp-tab="saas">12+ SaaS, Access &amp; Email</button>
               <button type="button" class="cp-tab" role="tab" aria-selected="false" data-cp-tab="lineage">Lineage, Shadow AI &amp; Investigation</button>
               <button type="button" class="cp-tab" role="tab" aria-selected="false" data-cp-tab="policy">Unified Policy Set</button>
@@ -727,6 +728,104 @@
           </div>
 
           <div class="cp-body">
+            <!-- TAB 1B: Client-Project Code Masking for AI Coding Agents -->
+            <div class="cp-panel" id="cpPanel-codemask" role="tabpanel">
+              <div class="cp-box" style="margin-bottom:18px;">
+                <div class="cp-box-header">
+                  <div>
+                    <div class="cp-box-title">Client-Project Code Masking for AI Coding Agents</div>
+                    <div class="cp-box-sub">Anonymize client names, internal URLs, DB URIs, S3 buckets, org scopes &amp; secrets while keeping code syntax valid — then restore patches locally in your IDE.</div>
+                  </div>
+                  <span class="cap-mode-pill local">Syntax-Safe · Reversible</span>
+                </div>
+
+                <div class="code-mask-toolbar">
+                  <div class="code-mask-controls">
+                    <label for="clientProfileSelect" class="sr-only">Client project profile</label>
+                    <select id="clientProfileSelect" class="code-select" aria-label="Client project profile">
+                      <option value="acme">Client: AcmeCorp — Project Apollo</option>
+                      <option value="finbank">Client: FinBank — Core Ledger</option>
+                    </select>
+                    <label for="devAgentSelect" class="sr-only">Target AI coding agent</label>
+                    <select id="devAgentSelect" class="code-select" aria-label="Target AI coding agent">
+                      <option value="Claude Code">Agent: Claude Code</option>
+                      <option value="Cursor">Agent: Cursor</option>
+                      <option value="VS Code Copilot">Agent: VS Code Copilot</option>
+                    </select>
+                  </div>
+                  <span class="cp-box-sub mono" id="codeMaskProfileHint">0 bytes leave IDE unmasked</span>
+                </div>
+
+                <div class="code-profile-bar">
+                  <span class="code-profile-label">Client Aliases:</span>
+                  <div id="codeAliasTags" class="blocklist-tags"></div>
+                  <form class="code-alias-form" id="codeAliasForm">
+                    <label for="codeAliasInput" class="sr-only">Add client identifier to mask</label>
+                    <input type="text" id="codeAliasInput" class="code-alias-input" placeholder="e.g. apollo_prod" maxlength="40" />
+                    <button type="submit" class="btn btn-dark btn-sm">Add</button>
+                  </form>
+                </div>
+
+                <div class="code-sample-row" role="group" aria-label="Load client code sample">
+                  <span class="sample-bar-label">Load Code Sample:</span>
+                  <button type="button" class="sample-btn active" data-code-sample="api">API &amp; DB Config</button>
+                  <button type="button" class="sample-btn" data-code-sample="sdk">Client SDK &amp; Auth</button>
+                  <button type="button" class="sample-btn" data-code-sample="env">Terraform / .env</button>
+                </div>
+
+                <div class="code-editor-wrap" id="codeEditorWrap">
+                  <div class="code-editor-bar">
+                    <span id="codeFileName">billing-service.ts</span>
+                    <span id="codeDetectedCount">Scanning locally…</span>
+                  </div>
+                  <label for="devCodeInput" class="sr-only">Developer source code input</label>
+                  <textarea id="devCodeInput" class="code-textarea" spellcheck="false"></textarea>
+                </div>
+
+                <div class="code-status-bar warn" id="codeStatusBar">
+                  <span class="code-status-text" id="codeStatusText"></span>
+                  <div class="code-status-actions" id="codeStatusActions"></div>
+                </div>
+
+                <div id="codeRoundtripWrap" style="display:none;">
+                  <div class="reply-split-grid">
+                    <div class="reply-pane reply-pane-cloud">
+                      <div class="reply-pane-head">
+                        <span id="codeAgentPaneTitle">What Claude Code Sees &amp; Returns</span>
+                        <span class="reply-pane-badge safe">0 Client Leaks</span>
+                      </div>
+                      <pre class="code-pane-pre" id="codeAgentPanePre"></pre>
+                    </div>
+                    <div class="reply-pane reply-pane-local">
+                      <div class="reply-pane-head">
+                        <span>Patched Code Restored in Your IDE</span>
+                        <span class="reply-pane-badge local">Restored in RAM</span>
+                      </div>
+                      <pre class="code-pane-pre" id="codeLocalPanePre"></pre>
+                    </div>
+                  </div>
+                  <div class="reply-actions-row">
+                    <button type="button" class="restore-inline-btn" id="copyMaskedCodeBtn">Copy Masked Code</button>
+                    <button type="button" class="restore-inline-btn" id="copyRestoredCodeBtn">Copy Restored Patch</button>
+                  </div>
+                  <p class="code-syntax-note">Tokens keep identifier structure intact so agents can refactor types, queries, and error handling accurately without ever learning the client's name or credentials.</p>
+                </div>
+              </div>
+
+              <div class="cp-box">
+                <div class="cp-box-header">
+                  <div>
+                    <div class="cp-box-title">Client Code Token Vault (Ephemeral RAM Map)</div>
+                    <div class="cp-box-sub">Every masked client identifier maps deterministically back to your local workspace</div>
+                  </div>
+                  <span class="cp-box-sub mono" id="codeVaultCount">0 mappings</span>
+                </div>
+                <div id="codeVaultList" class="vault-list">
+                  <div class="vault-empty">Click <strong>Mask Code for AI Agent</strong> above to generate the reversible local mapping.</div>
+                </div>
+              </div>
+            </div>
+
             <!-- TAB 1: IDE Hooks, MCP Inventory & OpenTelemetry -->
             <div class="cp-panel active" id="cpPanel-agents" role="tabpanel">
               <div class="cp-split">
