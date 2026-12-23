@@ -1,54 +1,49 @@
 # Zero-Leak AI Shield
 
-Modern B2B SaaS website and interactive product simulator for **Zero-Leak AI Shield** — a lightweight, 100% local browser extension for **Chrome, Firefox, and Safari** that activates automatically the moment you open ChatGPT, Claude, or Gemini (**no new app download required**) to detect and mask sensitive company data before it leaves your browser.
+**The Reversible Privacy Layer for AI.**
 
-## Features
+Zero-Leak AI Shield is a privacy-first AI data protection platform experience centered on **reversible, context-preserving tokenisation** — protecting sensitive business information while preserving the context AI needs to do useful work.
 
-- **Hero & Navigation** — Enterprise dark navy (`#0f172a`) hero with electric blue (`#38bdf8`) accents, trust badges, responsive mobile drawer, and inline prompt-protection preview.
-- **Interactive Live Product Simulator** — Mock ChatGPT / Claude / Gemini window with:
-  - One-click sample leaks (*Client Invoice & Email*, *Source Code & API Key*, *Internal Project*)
-  - Real-time 100% client-side detection (emails, phone numbers, invoice IDs, currency amounts, API keys, and custom blocklist terms)
-  - Floating warning banner with **Mask Now**, **Undo**, and **Send & See Reply** actions
-  - Side-by-side **Claude / AI Raw Reply (`0 Real Data`)** vs. **What You See on Screen (`Restored in RAM`)** comparison with **Copy Restored Draft** and **Show User View Only** toggle
-  - Live **Leaks Prevented Today** counter and **Local Token Vault**
-  - **Custom Company Blocklist** toggle with add/remove terms (default: `Project Apollo`)
-- **How It Works** — 3-step rollout flow plus a 3-column **Claude Round-Trip** showcase.
-- **Privacy Architecture** — On-device data flow boundary diagram and protection categories.
-- **Enterprise Platform Suite (Interactive Preview)** — All 17 capabilities with category filters and a 5-tab Control Plane console:
-  - **IDE Hooks, MCP & OTel** — Cursor, Claude Code & VS Code hooks (prompts, MCP tool calls, tool responses, shell), local `stdio` & remote `HTTP`/`SSE` MCP inventory, Shadow MCP risk scoring, and live OpenTelemetry audit trail.
-  - **Client Code Masking (Dev Agents)** — Multi-client profile masking for developers using Claude Code, Cursor, or VS Code Copilot; swaps client names, internal URLs, DB URIs, S3 buckets, org packages, emails, AWS account IDs, and API keys for syntax-safe reversible tokens, shows the side-by-side restored patch, logs an OTel span, and lets you copy either version.
-  - **12+ SaaS, Access & Email** — Data discovery/classification at rest across 12 SaaS apps, access misconfiguration revocation, and simulated AES-256-GCM email encryption.
-  - **Lineage, Shadow AI & Investigation** — AI-based data lineage trace, Shadow AI blocking, autonomous AI investigation triage, and Claude Compliance API monitoring (conversations, files, projects, activity feed).
-  - **Unified Policy Set** — One policy set across endpoint, browser, SaaS & agents with a safe **no-policy default** and live JSON export.
-- **Pricing** — Monthly / Annual toggle across Solo, Team, and Enterprise with an interactive demo License Key checkout modal.
-- **FAQ & Footer** — Accessible accordion and closing CTA footer.
+> **Honesty & Status Notice:** This repository contains the static marketing website, the **dependency-free local privacy engine** (`privacy-engine.js` with automated Node.js unit tests), and an **interactive client-side demonstration** (including simulated AI responses and simulated Enterprise Control Plane previews). Packaged browser extensions (Chrome MV3 target; Firefox and Safari planned), backend SaaS integrations, Google Workspace deployment, Microsoft Entra integration, and MCP/IDE hook agents are clearly marked as **Planned Roadmap** capabilities until implemented and tested.
 
-## Run Locally
+## What's Available Today (Tested)
 
-No build tools or package installs required.
+- **`privacy-engine.js`** — Pure, local in-memory UMD engine (works identically in Browser & Node.js):
+  - Detects: person names (context-aware), email addresses, phone numbers (US/international/India), financial amounts (`$`, `€`, `£`, `₹`, `USD`, etc.), invoice numbers, API keys/tokens, database credentials/URIs, client names, project codenames, and custom blocklist terms.
+  - Context-preserving semantic tokenisation (`[PERSON_1]`, `[EMAIL_1]`, `[INVOICE_1]`, `[AMOUNT_1]`, `[DB_CRED_1]`, `[API_KEY_1]`, `[CLIENT_1]`, `[PROJECT_1]`, `[CUSTOM_1]`).
+  - Re-scans sanitised prompts to confirm `unmaskedRemaining === 0`.
+  - Single-pass deterministic restoration that safely flags **missing**, **duplicated**, **unknown**, and **modified/malformed** tokens without silently inserting wrong data.
+  - Ephemeral RAM vault (`clearVault`) and privacy-safe verification logs (`buildSafeVerificationLog` — zero original sensitive values exposed).
+- **Automated Tests (`tests/privacy-engine.test.js`)** — 11 Node.js unit tests verifying detection, tokenisation, deterministic restoration, edge cases, single-pass safety, and log redaction.
+- **Website & 3-Panel Interactive Demo**:
+  - Hero positioning (*"The Reversible Privacy Layer for AI."*)
+  - **How Zero-Leak Works** — 4-step workflow with before-and-after Rahul / `INV-1025` / `$45,000` comparison
+  - **3-Panel Interactive Demo** — *Panel 1: Original Prompt*, *Panel 2: What AI Receives*, *Panel 3: What the User Receives* (explicitly labeled *Simulated AI Response — Demonstration Only*), token mapping preview, custom blocklist, safe failure-state triggers (*Missing / Duplicated / Modified Token*), and **Step 5: Security Verification Bar**
+  - **Built for Business** — 4 customer cards (*SaaS Companies*, *Software Development Agencies*, *IT Services Companies*, *Recruitment Businesses*)
+  - **Enterprise Features & Roadmap** — Filterable 17-capability catalog and 5-tab interactive Control Plane preview (including *Client Code Masking* for coding agents & *Unified Policy Set* with no-policy default)
+  - **Pricing** — Solo `$9/month`, Team `$12/seat/month` (5-seat minimum), Enterprise Custom — with explicit **Available** vs. **Planned** tags
 
-### Option 1: Direct open
-Open `index.html` directly in Chrome, Edge, Safari, or Firefox.
+## Run Locally & Test
 
-### Option 2: Local HTTP server (recommended for clipboard copy)
 ```bash
-# Python 3
-python3 -m http.server 8080
+# Run automated unit tests (Node.js 20+)
+node --test tests/privacy-engine.test.js
 
-# or Node.js
-npx serve .
+# Serve locally (recommended for Clipboard copy)
+python3 -m http.server 8080
 ```
 
-Then open `http://localhost:8080`.
+Then open `http://localhost:8080` in your browser (or open `index.html` directly).
 
 ## Project Structure
 
 ```
 zero-leak-ai-shield/
-├── index.html   # Semantic 6-section markup & inline Lucide SVG icons
-├── styles.css   # Responsive enterprise design system (Vanilla CSS)
-├── app.js       # Client-side detector, masker, vault, round-trip reply & UI logic
+├── index.html                  # Website markup & 3-panel demo
+├── styles.css                  # Responsive enterprise design system
+├── privacy-engine.js           # Core reversible tokenisation engine (UMD)
+├── app.js                      # Demo, business cards, roadmap console & UI logic
+├── tests/
+│   └── privacy-engine.test.js  # Automated unit test suite (node:test)
 └── README.md
 ```
-
-> **Note:** All detection, masking, vault restoration, and checkout license key generation run strictly in the browser as an interactive demo — no data is sent to any server.

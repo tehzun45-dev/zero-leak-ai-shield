@@ -1,85 +1,114 @@
 /* ==========================================================================
-   Zero-Leak AI Shield — Interactive Client-Side Engine
-   100% local in-browser detection, masking, vault restore, and UI logic.
+   Zero-Leak AI Shield — 3-Panel Interactive Demo Controller
+   Powered by the local, unit-tested ZeroLeakPrivacyEngine (privacy-engine.js).
+   All processing executes in browser memory with zero network transmission.
    ========================================================================== */
 
 (function () {
   "use strict";
 
-  const SAMPLE_LEAKS = {
-    invoice:
-      "Draft a follow-up to priya.sharma@acmecorp.com regarding invoice #INV-8842 for $45,000 and call her at +1-415-555-0192.",
-    apikey:
-      "Debug this script using our production key sk-proj-98a7f6d5s4a3f2g1h0j9k8l7.",
-    project: "Summarize the Q4 merger roadmap for Project Apollo.",
+  const Engine = window.ZeroLeakPrivacyEngine;
+
+  const DEMO_SCENARIOS = {
+    rahul: {
+      prompt:
+        "Send an email to Rahul at rahul@company.com about invoice INV-1025 worth $45,000.",
+      clientNames: [],
+      buildSimReply(sanitised, vault) {
+        if (
+          vault.tokenToOriginal.has("[PERSON_1]") &&
+          vault.tokenToOriginal.has("[INVOICE_1]") &&
+          vault.tokenToOriginal.has("[AMOUNT_1]")
+        ) {
+          return "Dear [PERSON_1], your invoice [INVOICE_1] for [AMOUNT_1] is being processed. Confirmation will be sent to [EMAIL_1].";
+        }
+        const toks = [...vault.tokenToOriginal.keys()];
+        return toks.length
+          ? `Processed your request safely using placeholders: ${toks.join(", ")}.`
+          : "Prompt received cleanly. No sensitive tokens required masking.";
+      },
+    },
+    saas: {
+      prompt:
+        "Draft a support reply to Priya Sharma at priya.sharma@acmecorp.com regarding billing invoice INV-8842 for $12,400 and phone +1-415-555-0192.",
+      clientNames: ["AcmeCorp"],
+      buildSimReply(_sanitised, vault) {
+        const toks = [...vault.tokenToOriginal.keys()];
+        return `Hi ${vault.tokenToOriginal.has("[PERSON_1]") ? "[PERSON_1]" : "there"}, thanks for contacting support regarding ${
+          vault.tokenToOriginal.has("[INVOICE_1]") ? "[INVOICE_1]" : "your invoice"
+        } (${vault.tokenToOriginal.has("[AMOUNT_1]") ? "[AMOUNT_1]" : "the balance"}). We will send the receipt to ${
+          vault.tokenToOriginal.has("[EMAIL_1]") ? "[EMAIL_1]" : "your email"
+        } and follow up on ${
+          vault.tokenToOriginal.has("[PHONE_1]") ? "[PHONE_1]" : "your phone"
+        }. (${toks.length} tokens preserved without exposing real customer data.)`;
+      },
+    },
+    dev: {
+      prompt:
+        "Debug AcmeCorp Project Apollo service connecting to postgres://admin:s3cr3t@db.acme.internal:5432/prod with key sk-proj-98a7f6d5s4a3f2g1h0j9k8l7 and bucket s3://acme-client-logs.",
+      clientNames: ["AcmeCorp"],
+      buildSimReply(_sanitised, vault) {
+        const keyTok = vault.tokenToOriginal.has("[API_KEY_1]") ? "[API_KEY_1]" : "[API_KEY]";
+        const dbTok = vault.tokenToOriginal.has("[DB_CRED_1]") ? "[DB_CRED_1]" : "[DB_CRED]";
+        const projTok = vault.tokenToOriginal.has("[PROJECT_1]") ? "[PROJECT_1]" : "your project";
+        const bktTok = vault.tokenToOriginal.has("[BUCKET_1]") ? "[BUCKET_1]" : "your bucket";
+        return `For ${projTok}, move ${keyTok} into environment variables, enable TLS pooling on ${dbTok}, and restrict IAM read permissions on ${bktTok}.`;
+      },
+    },
+    recruit: {
+      prompt:
+        "Summarise candidate Anita Verma, email anita.verma@example.org, phone +91-98765-43210, expected salary ₹18,50,000 for hiring client AcmeCorp.",
+      clientNames: ["AcmeCorp"],
+      buildSimReply(_sanitised, vault) {
+        const p = vault.tokenToOriginal.has("[PERSON_1]") ? "[PERSON_1]" : "the candidate";
+        const e = vault.tokenToOriginal.has("[EMAIL_1]") ? "[EMAIL_1]" : "their email";
+        const ph = vault.tokenToOriginal.has("[PHONE_1]") ? "[PHONE_1]" : "their phone";
+        const amt = vault.tokenToOriginal.has("[AMOUNT_1]") ? "[AMOUNT_1]" : "expected compensation";
+        const cl = vault.tokenToOriginal.has("[CLIENT_1]") ? "[CLIENT_1]" : "the hiring client";
+        return `Candidate Brief for ${cl}: ${p} meets the technical shortlist criteria. Expected compensation is ${amt}. Reach out via ${e} or ${ph} to book Round 1.`;
+      },
+    },
   };
 
-  const AI_META = {
-    chatgpt: {
-      title: "ChatGPT · New Chat",
-      url: "chatgpt.com",
-      placeholder:
-        "Message ChatGPT… (try typing an email, API key, $ amount, or Project Apollo)",
-      label: "ChatGPT",
-    },
-    claude: {
-      title: "Claude · Sonnet Workspace",
-      url: "claude.ai",
-      placeholder:
-        "Reply to Claude… (try typing an email, API key, $ amount, or Project Apollo)",
-      label: "Claude",
-    },
-    gemini: {
-      title: "Gemini · Enterprise Chat",
-      url: "gemini.google.com",
-      placeholder:
-        "Enter a prompt for Gemini… (try typing an email, API key, $ amount, or Project Apollo)",
-      label: "Gemini",
-    },
-  };
-
-  // State
   const state = {
-    activeAI: "chatgpt",
-    activeSample: null,
+    activeAI: "ChatGPT",
+    activeScenario: "rahul",
     blocklistEnabled: true,
     blocklistTerms: ["Project Apollo"],
-    leaksPreventedBase: 142,
-    sessionPrevented: 0,
-    tokenMap: new Map(), // token -> original string
-    reverseMap: new Map(), // original lowercase -> token
-    categoryCounts: {}, // prefix -> next integer
-    lastUnmaskedText: null,
-    justMasked: false,
+    clientNames: ["AcmeCorp"],
+    vault: Engine ? Engine.createEmptyVault() : null,
+    sanitisedText: "",
+    lastDetection: { items: [], failedDetections: [] },
+    lastTokenisation: null,
+    lastRawAiReply: "",
+    lastRestoration: null,
+    showingRawAi: false,
     annualBilling: true,
     toastTimer: null,
   };
 
-  // DOM References
-  const promptInput = document.getElementById("promptInput");
-  const mockComposer = document.getElementById("mockComposer");
-  const mockTranscript = document.getElementById("mockTranscript");
-  const mockEmptyHint = document.getElementById("mockEmptyHint");
-  const shieldBanner = document.getElementById("shieldBanner");
-  const shieldBannerTitle = document.getElementById("shieldBannerTitle");
-  const shieldBannerSub = document.getElementById("shieldBannerSub");
-  const shieldBannerActions = document.getElementById("shieldBannerActions");
-  const detectedChips = document.getElementById("detectedChips");
-  const sendPromptBtn = document.getElementById("sendPromptBtn");
-  const leaksCounter = document.getElementById("leaksCounter");
-  const sessionDelta = document.getElementById("sessionDelta");
+  // DOM helpers
+  const demoOriginalInput = document.getElementById("demoOriginalInput");
+  const p1DetectBadge = document.getElementById("p1DetectBadge");
+  const p1HighlightBox = document.getElementById("p1HighlightBox");
+  const p2StatusBadge = document.getElementById("p2StatusBadge");
+  const p2SanitisedBox = document.getElementById("p2SanitisedBox");
+  const p3StatusBadge = document.getElementById("p3StatusBadge");
+  const p3RestoredBox = document.getElementById("p3RestoredBox");
+  const verDetected = document.getElementById("verDetected");
+  const verMasked = document.getElementById("verMasked");
+  const verSanitised = document.getElementById("verSanitised");
+  const verRestoration = document.getElementById("verRestoration");
+  const verErrors = document.getElementById("verErrors");
+  const verAlertBox = document.getElementById("verAlertBox");
+  const vaultList = document.getElementById("vaultList");
   const blocklistToggle = document.getElementById("blocklistToggle");
   const blocklistControls = document.getElementById("blocklistControls");
   const blocklistForm = document.getElementById("blocklistForm");
   const blocklistInput = document.getElementById("blocklistInput");
   const blocklistTags = document.getElementById("blocklistTags");
-  const vaultList = document.getElementById("vaultList");
-  const mockModelName = document.getElementById("mockModelName");
-  const mockUrlHint = document.getElementById("mockUrlHint");
-  const sampleClearBtn = document.getElementById("sampleClearBtn");
   const simToast = document.getElementById("simToast");
 
-  // Helpers
   function escapeHtml(str) {
     return String(str)
       .replace(/&/g, "&amp;")
@@ -89,11 +118,8 @@
       .replace(/'/g, "&#39;");
   }
 
-  function escapeRegex(str) {
-    return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  }
-
   function showToast(message) {
+    if (!simToast) return;
     simToast.textContent = message;
     simToast.classList.add("show");
     clearTimeout(state.toastTimer);
@@ -102,222 +128,103 @@
     }, 2800);
   }
 
-  function rangesOverlap(startA, endA, ranges) {
-    return ranges.some((r) => startA < r.end && endA > r.start);
+  function pulseBox(el) {
+    if (!el) return;
+    el.classList.add("animating");
+    setTimeout(() => el.classList.remove("animating"), 190);
   }
 
-  /**
-   * Detect sensitive items locally in browser memory.
-   * Returns ordered non-overlapping array of { start, end, text, type, prefix, label }.
-   */
-  function detectSensitiveItems(text) {
-    if (!text) return [];
-    const matches = [];
+  function setVerStat(el, value, tone) {
+    if (!el) return;
+    el.className = "ver-stat" + (tone ? ` ${tone}` : "");
+    const strong = el.querySelector("strong");
+    if (strong) strong.textContent = value;
+  }
 
-    const rules = [
-      {
-        type: "api_key",
-        prefix: "API_KEY",
-        label: "API Key",
-        regex:
-          /\b(?:sk-proj-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{12,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,})/g,
-      },
-      {
-        type: "email",
-        prefix: "EMAIL",
-        label: "Email",
-        regex: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
-      },
-      {
-        type: "phone",
-        prefix: "PHONE",
-        label: "Phone",
-        regex:
-          /(?<!\w)(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?|\d{3}[\s.-])\d{3}[\s.-]\d{4}(?!\w)/g,
-      },
-      {
-        type: "invoice",
-        prefix: "INVOICE",
-        label: "Invoice",
-        regex: /#?INV[-_ ]?\d{3,10}\b/gi,
-      },
-      {
-        type: "ssn",
-        prefix: "SSN",
-        label: "SSN",
-        regex: /\b\d{3}-\d{2}-\d{4}\b/g,
-      },
-      {
-        type: "card",
-        prefix: "CARD",
-        label: "Card",
-        regex: /\b(?:\d{4}[-\s]?){3}\d{4}\b/g,
-      },
-      {
-        type: "amount",
-        prefix: "AMOUNT",
-        label: "Amount",
-        regex:
-          /(?:[$€£¥]|USD\s?)\s?\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?(?:[KMBkmb])?\b|(?:[$€£¥]|USD\s?)\s?\d+(?:\.\d{1,2})?(?:[KMBkmb])?\b/g,
-      },
-    ];
-
-    // Run built-in detectors
-    for (const rule of rules) {
-      let m;
-      rule.regex.lastIndex = 0;
-      while ((m = rule.regex.exec(text)) !== null) {
-        const start = m.index;
-        const end = start + m[0].length;
-        if (!rangesOverlap(start, end, matches)) {
-          matches.push({
-            start,
-            end,
-            text: m[0],
-            type: rule.type,
-            prefix: rule.prefix,
-            label: rule.label,
-          });
-        }
-      }
+  function renderHighlightedOriginal(text, items) {
+    if (!p1HighlightBox) return;
+    if (!text) {
+      p1HighlightBox.innerHTML =
+        '<span style="color:var(--gray-500)">Detected sensitive values will highlight here locally as you type.</span>';
+      return;
     }
-
-    // Run custom company blocklist if enabled
-    if (state.blocklistEnabled && state.blocklistTerms.length > 0) {
-      const sortedTerms = [...state.blocklistTerms]
-        .map((t) => t.trim())
-        .filter(Boolean)
-        .sort((a, b) => b.length - a.length);
-
-      for (const term of sortedTerms) {
-        const escaped = escapeRegex(term);
-        const startsWord = /^\w/.test(term);
-        const endsWord = /\w$/.test(term);
-        const pattern = `${startsWord ? "\\b" : ""}${escaped}${endsWord ? "\\b" : ""}`;
-        const termRegex = new RegExp(pattern, "gi");
-        let m;
-        while ((m = termRegex.exec(text)) !== null) {
-          const start = m.index;
-          const end = start + m[0].length;
-          if (!rangesOverlap(start, end, matches)) {
-            matches.push({
-              start,
-              end,
-              text: m[0],
-              type: "blocklist",
-              prefix: "PROJECT",
-              label: "Blocklist",
-            });
-          }
-        }
-      }
+    if (!items || items.length === 0) {
+      p1HighlightBox.innerHTML = escapeHtml(text);
+      return;
     }
-
-    matches.sort((a, b) => a.start - b.start);
-    return matches;
-  }
-
-  function hasMaskedTokens(text) {
-    return /\[(?:EMAIL|PHONE|API_KEY|INVOICE|AMOUNT|SSN|CARD|PROJECT)_\d+\]/.test(
-      text
-    );
-  }
-
-  function getCategorySummary(items) {
-    const counts = {};
+    let out = "";
+    let cursor = 0;
     for (const item of items) {
-      counts[item.label] = (counts[item.label] || 0) + 1;
+      out += escapeHtml(text.slice(cursor, item.start));
+      out += `<span class="demo-hl-detect" title="${escapeHtml(item.label)}">${escapeHtml(
+        text.slice(item.start, item.end)
+      )}</span>`;
+      cursor = item.end;
     }
-    return Object.entries(counts)
-      .map(([label, count]) => `${count} ${label}${count > 1 && label !== "Blocklist" ? "s" : ""}`)
-      .join(" · ");
+    out += escapeHtml(text.slice(cursor));
+    p1HighlightBox.innerHTML = out.replace(/\n/g, "<br>");
   }
 
-  function renderDetectedChips(items) {
-    if (items.length > 0) {
-      const grouped = {};
-      for (const item of items) {
-        grouped[item.label] = (grouped[item.label] || 0) + 1;
-      }
-      detectedChips.innerHTML = Object.entries(grouped)
-        .map(
-          ([label, count]) =>
-            `<span class="detected-chip">${escapeHtml(count)} ${escapeHtml(
-              label
-            )}</span>`
-        )
-        .join("");
-    } else if (hasMaskedTokens(promptInput.value)) {
-      detectedChips.innerHTML = `<span class="detected-chip" style="color:var(--success-text);background:var(--success-bg);border-color:var(--success-border)">All sensitive values tokenized</span>`;
-    } else {
-      detectedChips.innerHTML = `<span class="detected-chip neutral">No sensitive data detected yet</span>`;
-    }
+  function renderSanitisedHtml(text) {
+    return escapeHtml(text)
+      .replace(
+        /(\[[A-Z][A-Z_]*_\d+\])/g,
+        '<span class="inline-token">$1</span>'
+      )
+      .replace(/\n/g, "<br>");
   }
 
-  function renderBanner(items) {
-    const text = promptInput.value;
-    mockComposer.classList.remove("has-leak", "is-safe");
-
-    if (items.length > 0) {
-      state.justMasked = false;
-      mockComposer.classList.add("has-leak");
-      shieldBanner.className = "shield-banner warning";
-      const count = items.length;
-      shieldBannerTitle.textContent = `⚠️ Zero-Leak Shield: ${count} sensitive ${
-        count === 1 ? "item" : "items"
-      } detected`;
-      shieldBannerSub.textContent = `Detected locally: ${getCategorySummary(
-        items
-      )}`;
-      shieldBannerActions.innerHTML = `<button type="button" class="btn-mask-now" id="maskNowBtn">Mask Now</button>`;
-      const maskBtn = document.getElementById("maskNowBtn");
-      if (maskBtn) {
-        maskBtn.addEventListener("click", handleMaskNow);
-      }
-      return;
+  function renderRestoredHtml(text, restoration) {
+    if (state.showingRawAi) {
+      return renderSanitisedHtml(state.lastRawAiReply).replace(
+        /(\[[a-z][a-z_-]*[-_ ]\d+\]|\[[A-Z]+-\d+\])/g,
+        '<span class="demo-tok-err">$1</span>'
+      );
     }
-
-    if (state.justMasked || hasMaskedTokens(text)) {
-      const aiLabel = AI_META[state.activeAI].label;
-      mockComposer.classList.add("is-safe");
-      shieldBanner.className = "shield-banner safe";
-      shieldBannerTitle.textContent =
-        "✅ Safe to Send — Sensitive data masked locally.";
-      shieldBannerSub.textContent =
-        "Original values are stored only in this browser tab's RAM.";
-      shieldBannerActions.innerHTML = `
-        <button type="button" class="btn-send-safe" id="sendSafeBannerBtn">Send to ${escapeHtml(
-          aiLabel
-        )} &amp; See Reply →</button>
-        ${
-          state.lastUnmaskedText
-            ? `<button type="button" class="btn-undo-mask" id="undoMaskBtn">Undo</button>`
-            : ""
+    let out = escapeHtml(text);
+    // Highlight untouched unknown/malformed tokens in amber warning style
+    const flagged = [
+      ...(restoration.unknownTokens || []),
+      ...(restoration.malformedTokens || []),
+    ];
+    for (const bad of flagged) {
+      out = out
+        .split(escapeHtml(bad))
+        .join(`<span class="demo-tok-err" title="Unresolved or modified token">${escapeHtml(bad)}</span>`);
+    }
+    // Highlight restored original values in crisp blue
+    if (state.vault && state.vault.tokenToOriginal) {
+      const vals = [...state.vault.tokenToOriginal.values()].sort(
+        (a, b) => b.length - a.length
+      );
+      for (const val of vals) {
+        if (!val) continue;
+        // Skip very short accidental substrings
+        if (val.length < 2) continue;
+        const escVal = escapeHtml(val);
+        // Only highlight values whose token actually restored in this reply
+        const restoredHere = restoration.restoredUnique.some(
+          (tok) => state.vault.tokenToOriginal.get(tok) === val
+        );
+        if (restoredHere) {
+          out = out
+            .split(escVal)
+            .join(`<span class="inline-restored">${escVal}</span>`);
         }
-      `;
-      const sendSafeBtn = document.getElementById("sendSafeBannerBtn");
-      if (sendSafeBtn) {
-        sendSafeBtn.addEventListener("click", handleSendPrompt);
       }
-      const undoBtn = document.getElementById("undoMaskBtn");
-      if (undoBtn) {
-        undoBtn.addEventListener("click", handleUndoMask);
-      }
-      return;
     }
-
-    shieldBanner.className = "shield-banner hidden";
+    return out.replace(/\n/g, "<br>");
   }
 
   function renderVault() {
-    if (state.tokenMap.size === 0) {
+    if (!vaultList) return;
+    if (!state.vault || state.vault.tokenToOriginal.size === 0) {
       vaultList.innerHTML =
-        '<div class="vault-empty">Mask a prompt to inspect the local token map.</div>';
+        '<div class="vault-empty">Tokenise a prompt to inspect the ephemeral mapping table.</div>';
       return;
     }
-
     const rows = [];
-    for (const [token, original] of state.tokenMap.entries()) {
+    for (const [token, original] of state.vault.tokenToOriginal.entries()) {
       rows.push(
         `<div class="vault-row">
           <span class="vault-token">${escapeHtml(token)}</span>
@@ -329,377 +236,392 @@
     vaultList.innerHTML = rows.join("");
   }
 
-  function updateCounterDisplay(animate) {
-    const total = state.leaksPreventedBase + state.sessionPrevented;
-    leaksCounter.textContent = total.toLocaleString("en-US");
-    sessionDelta.textContent = `+${state.sessionPrevented} this session`;
-    if (animate) {
-      leaksCounter.classList.remove("bump");
-      void leaksCounter.offsetWidth;
-      leaksCounter.classList.add("bump");
-      setTimeout(() => leaksCounter.classList.remove("bump"), 300);
-    }
-  }
+  function renderVerificationBar() {
+    const det = state.lastDetection;
+    const tok = state.lastTokenisation;
+    const rest = state.lastRestoration;
 
-  function allocateToken(item) {
-    const key = item.text.toLowerCase();
-    if (state.reverseMap.has(key)) {
-      return state.reverseMap.get(key);
-    }
-    const nextIdx = (state.categoryCounts[item.prefix] || 0) + 1;
-    state.categoryCounts[item.prefix] = nextIdx;
-    const token = `[${item.prefix}_${nextIdx}]`;
-    state.tokenMap.set(token, item.text);
-    state.reverseMap.set(key, token);
-    return token;
-  }
+    const detectedCount = tok ? tok.detectedCount : det.items.length;
+    const maskedCount = tok ? tok.maskedCount : 0;
+    const failCount =
+      (det.failedDetections ? det.failedDetections.length : 0) +
+      (tok && tok.verification.failedDetections
+        ? tok.verification.failedDetections.length
+        : 0) +
+      (rest
+        ? (rest.unknownTokens ? rest.unknownTokens.length : 0) +
+          (rest.malformedTokens ? rest.malformedTokens.length : 0) +
+          (rest.missingTokens ? rest.missingTokens.length : 0) +
+          (rest.duplicateTokens ? rest.duplicateTokens.length : 0)
+        : 0);
 
-  function scanAndUpdate() {
-    const items = detectSensitiveItems(promptInput.value);
-    renderDetectedChips(items);
-    renderBanner(items);
-    sendPromptBtn.disabled = promptInput.value.trim().length === 0;
-  }
-
-  function handleMaskNow() {
-    const original = promptInput.value;
-    const items = detectSensitiveItems(original);
-    if (items.length === 0) return;
-
-    state.lastUnmaskedText = original;
-
-    // Replace from end to start so character offsets stay valid
-    let masked = original;
-    const replacements = items.map((item) => ({
-      ...item,
-      token: allocateToken(item),
-    }));
-
-    for (let i = replacements.length - 1; i >= 0; i--) {
-      const r = replacements[i];
-      masked = masked.slice(0, r.start) + r.token + masked.slice(r.end);
-    }
-
-    promptInput.value = masked;
-    state.justMasked = true;
-    state.sessionPrevented += 1;
-    updateCounterDisplay(true);
-    renderVault();
-    scanAndUpdate();
-    showToast(
-      `Masked ${items.length} sensitive ${
-        items.length === 1 ? "item" : "items"
-      } locally.`
+    setVerStat(verDetected, String(detectedCount), detectedCount > 0 ? "ok" : "");
+    setVerStat(
+      verMasked,
+      tok ? `${maskedCount} / ${detectedCount}` : "0",
+      tok && tok.unmaskedRemaining === 0 && maskedCount === detectedCount && detectedCount > 0
+        ? "ok"
+        : tok && tok.unmaskedRemaining > 0
+        ? "fail"
+        : ""
     );
-  }
 
-  function handleUndoMask() {
-    if (!state.lastUnmaskedText) return;
-    promptInput.value = state.lastUnmaskedText;
-    state.lastUnmaskedText = null;
-    state.justMasked = false;
-    scanAndUpdate();
-  }
-
-  function formatWithTokens(text, restored = false) {
-    const escaped = escapeHtml(text);
-    if (!restored) {
-      return escaped.replace(
-        /(\[(?:EMAIL|PHONE|API_KEY|INVOICE|AMOUNT|SSN|CARD|PROJECT)_\d+\])/g,
-        '<span class="inline-token">$1</span>'
-      );
-    }
-    let out = escaped;
-    for (const [token, orig] of state.tokenMap.entries()) {
-      out = out
-        .split(escapeHtml(token))
-        .join(`<span class="inline-restored">${escapeHtml(orig)}</span>`);
-    }
-    return out;
-  }
-
-  function buildSimulatedAIReply(promptText) {
-    const aiName = AI_META[state.activeAI].label;
-    const tokensFound =
-      promptText.match(
-        /\[(?:EMAIL|PHONE|API_KEY|INVOICE|AMOUNT|SSN|CARD|PROJECT)_\d+\]/g
-      ) || [];
-    const uniqueTokens = [...new Set(tokensFound)];
-
-    if (uniqueTokens.some((t) => t.startsWith("[EMAIL_"))) {
-      return {
-        raw: `Subject: Quick follow-up on invoice ${
-          uniqueTokens.find((t) => t.startsWith("[INVOICE_")) || "your invoice"
-        }\n\nHi there, following up regarding ${
-          uniqueTokens.find((t) => t.startsWith("[AMOUNT_")) || "the balance"
-        }. I've noted ${uniqueTokens.find((t) =>
-          t.startsWith("[EMAIL_")
-        )} and can also reach out at ${
-          uniqueTokens.find((t) => t.startsWith("[PHONE_")) || "your number"
-        }.`,
-        aiName,
-        hasTokens: true,
-      };
-    }
-
-    if (uniqueTokens.some((t) => t.startsWith("[API_KEY_"))) {
-      return {
-        raw: `I analyzed your snippet safely without seeing your real secret. Replace ${uniqueTokens.find(
-          (t) => t.startsWith("[API_KEY_")
-        )} with process.env.PROD_API_KEY and verify rotation permissions.`,
-        aiName,
-        hasTokens: true,
-      };
-    }
-
-    if (uniqueTokens.some((t) => t.startsWith("[PROJECT_"))) {
-      return {
-        raw: `Here is a crisp Q4 executive summary framework for ${uniqueTokens.find(
-          (t) => t.startsWith("[PROJECT_")
-        )}: confirm due-diligence milestones, align integration owners, and review legal sign-off dates.`,
-        aiName,
-        hasTokens: true,
-      };
-    }
-
-    if (uniqueTokens.length > 0) {
-      return {
-        raw: `Received safely with masked placeholders (${uniqueTokens.join(
-          ", "
-        )}). No real company data left your browser during this request.`,
-        aiName,
-        hasTokens: true,
-      };
-    }
-
-    return {
-      raw: `Prompt processed cleanly. Zero sensitive items were detected in your message.`,
-      aiName,
-      hasTokens: false,
-    };
-  }
-
-  function restoreRawText(text) {
-    let out = text;
-    for (const [token, orig] of state.tokenMap.entries()) {
-      out = out.split(token).join(orig);
-    }
-    return out;
-  }
-
-  function handleSendPrompt() {
-    const text = promptInput.value.trim();
-    if (!text) return;
-
-    const leaks = detectSensitiveItems(text);
-    if (leaks.length > 0) {
-      shieldBanner.classList.remove("shake");
-      void shieldBanner.offsetWidth;
-      shieldBanner.classList.add("shake");
-      showToast("Blocked before sending — click Mask Now first.");
-      return;
-    }
-
-    if (mockEmptyHint) {
-      mockEmptyHint.style.display = "none";
-    }
-
-    const aiMeta = AI_META[state.activeAI];
-
-    // Add user message bubble
-    const userMsg = document.createElement("div");
-    userMsg.className = "mock-msg mock-msg-user";
-    userMsg.innerHTML = `
-      <div class="mock-msg-meta">
-        <span>You → ${escapeHtml(aiMeta.label)} (Sent Safely)</span>
-        <span style="color:var(--success-text)">0 leaks</span>
-      </div>
-      <div>${formatWithTokens(text, false).replace(/\n/g, "<br>")}</div>
-    `;
-    mockTranscript.appendChild(userMsg);
-
-    // Add simulated AI reply bubble with side-by-side Raw vs Restored Local view
-    const reply = buildSimulatedAIReply(text);
-    const aiMsg = document.createElement("div");
-    const stamp = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-    const copyBtnId = `copy-reply-${stamp}`;
-    const toggleBtnId = `toggle-reply-${stamp}`;
-    const splitWrapId = `split-wrap-${stamp}`;
-    const restoredOnlyId = `restored-only-${stamp}`;
-
-    if (reply.hasTokens && state.tokenMap.size > 0) {
-      aiMsg.className = "mock-msg mock-msg-ai wide";
-      aiMsg.innerHTML = `
-        <div class="mock-msg-meta">
-          <span>${escapeHtml(reply.aiName)} Response · Side-by-Side Comparison</span>
-          <span style="color:var(--accent-dark)">Tokens Swapped Back Locally</span>
-        </div>
-        <div class="reply-split-grid" id="${splitWrapId}">
-          <div class="reply-pane reply-pane-cloud">
-            <div class="reply-pane-head">
-              <span>What ${escapeHtml(reply.aiName)} Sent Back</span>
-              <span class="reply-pane-badge safe">0 Real Data</span>
-            </div>
-            <div>${formatWithTokens(reply.raw, false).replace(/\n/g, "<br>")}</div>
-          </div>
-          <div class="reply-pane reply-pane-local">
-            <div class="reply-pane-head">
-              <span>What You See on Screen</span>
-              <span class="reply-pane-badge local">Restored in RAM</span>
-            </div>
-            <div>${formatWithTokens(reply.raw, true).replace(/\n/g, "<br>")}</div>
-          </div>
-        </div>
-        <div class="reply-pane reply-pane-local" id="${restoredOnlyId}" style="display:none;margin-top:8px;">
-          <div class="reply-pane-head">
-            <span>Final Draft Visible in ${escapeHtml(reply.aiName)}</span>
-            <span class="reply-pane-badge local">Ready to Send</span>
-          </div>
-          <div>${formatWithTokens(reply.raw, true).replace(/\n/g, "<br>")}</div>
-        </div>
-        <div class="reply-actions-row">
-          <button type="button" class="restore-inline-btn" id="${copyBtnId}">Copy Restored Draft</button>
-          <button type="button" class="restore-inline-btn" id="${toggleBtnId}" style="border-color:var(--gray-300);color:var(--gray-700);">Show User View Only</button>
-        </div>
-      `;
+    if (!tok) {
+      setVerStat(verSanitised, "Pending", "");
+    } else if (tok.verification.sanitisedStatus === "protected") {
+      setVerStat(verSanitised, "Sanitised (0 leaks)", "ok");
+    } else if (tok.verification.sanitisedStatus === "clean") {
+      setVerStat(verSanitised, "Clean (no PII)", "ok");
     } else {
-      aiMsg.className = "mock-msg mock-msg-ai";
-      aiMsg.innerHTML = `
-        <div class="mock-msg-meta">
-          <span>${escapeHtml(reply.aiName)} · Simulated Reply</span>
-          <span>Clean</span>
-        </div>
-        <div>${formatWithTokens(reply.raw, false).replace(/\n/g, "<br>")}</div>
-      `;
-    }
-    mockTranscript.appendChild(aiMsg);
-
-    const copyBtn = document.getElementById(copyBtnId);
-    if (copyBtn) {
-      copyBtn.addEventListener("click", () => {
-        const plainRestored = restoreRawText(reply.raw);
-        if (navigator.clipboard) {
-          navigator.clipboard.writeText(plainRestored).catch(() => {});
-        }
-        showToast("Copied the restored draft (with real values) locally.");
-      });
+      setVerStat(verSanitised, "Check Required", "fail");
     }
 
-    const toggleBtn = document.getElementById(toggleBtnId);
-    const splitWrap = document.getElementById(splitWrapId);
-    const restoredOnly = document.getElementById(restoredOnlyId);
-    if (toggleBtn && splitWrap && restoredOnly) {
-      let showingSplit = true;
-      toggleBtn.addEventListener("click", () => {
-        showingSplit = !showingSplit;
-        splitWrap.style.display = showingSplit ? "grid" : "none";
-        restoredOnly.style.display = showingSplit ? "none" : "block";
-        toggleBtn.textContent = showingSplit
-          ? "Show User View Only"
-          : "Compare AI vs. User View";
-      });
+    if (!rest) {
+      setVerStat(verRestoration, "Pending", "");
+    } else if (rest.restorationStatus === "verified") {
+      setVerStat(verRestoration, "Verified", "ok");
+    } else if (rest.restorationStatus === "not_needed") {
+      setVerStat(verRestoration, "Not Needed", "ok");
+    } else if (rest.restorationStatus === "partial_warning") {
+      setVerStat(verRestoration, "Partial Warning", "warn");
+    } else {
+      setVerStat(verRestoration, "Failed (Safe Hold)", "fail");
     }
 
-    promptInput.value = "";
-    state.lastUnmaskedText = null;
-    state.justMasked = false;
-    setActiveSampleButton(null);
-    scanAndUpdate();
+    setVerStat(
+      verErrors,
+      String(failCount),
+      failCount === 0 ? "ok" : rest && rest.restorationStatus === "failed" ? "fail" : "warn"
+    );
+
+    // Explicit alert message — never claim complete protection when any issue exists
+    if (!verAlertBox) return;
+    if (rest && (rest.issues.length > 0 || rest.warnings.length > 0)) {
+      const notes = [];
+      if (rest.missingTokens.length > 0) {
+        notes.push(
+          `<strong>Missing expected tokens:</strong> ${escapeHtml(
+            rest.missingTokens.join(", ")
+          )} (not guessed or silently inserted).`
+        );
+      }
+      if (rest.duplicateTokens.length > 0) {
+        notes.push(
+          `<strong>Duplicated tokens:</strong> ${escapeHtml(
+            rest.duplicateTokens.map((d) => `${d.token} (×${d.count})`).join(", ")
+          )} — verify context before sending.`
+        );
+      }
+      if (rest.malformedTokens.length > 0) {
+        notes.push(
+          `<strong>Modified/malformed tokens left untouched:</strong> ${escapeHtml(
+            rest.malformedTokens.join(", ")
+          )}.`
+        );
+      }
+      if (rest.unknownTokens.length > 0) {
+        notes.push(
+          `<strong>Unknown tokens not in local vault:</strong> ${escapeHtml(
+            rest.unknownTokens.join(", ")
+          )}.`
+        );
+      }
+      const isFail = rest.restorationStatus === "failed";
+      verAlertBox.className = `ver-alert-box show ${isFail ? "fail" : "warn"}`;
+      verAlertBox.innerHTML = `${
+        isFail ? "Restoration Stopped Safely — " : "Verification Warning — "
+      }${notes.join(" ")}`;
+    } else if (tok && tok.unmaskedRemaining > 0) {
+      verAlertBox.className = "ver-alert-box show fail";
+      verAlertBox.textContent =
+        "Verification failed: sensitive values remain unmasked in the sanitised prompt. Do not submit until resolved.";
+    } else {
+      verAlertBox.className = "ver-alert-box";
+      verAlertBox.textContent = "";
+    }
   }
 
-  function switchToAI(ai) {
-    if (!AI_META[ai]) return;
-    state.activeAI = ai;
-    document.querySelectorAll(".ai-tab").forEach((t) => {
-      const isActive = t.dataset.ai === ai;
-      t.classList.toggle("active", isActive);
-      t.setAttribute("aria-selected", String(isActive));
+  function scanOriginalLive() {
+    if (!Engine || !demoOriginalInput) return;
+    const text = demoOriginalInput.value;
+    const detection = Engine.detectSensitiveItems(text, {
+      customTerms: state.blocklistTerms,
+      blocklistEnabled: state.blocklistEnabled,
+      clientNames: state.clientNames,
     });
-    mockModelName.textContent = AI_META[ai].title;
-    mockUrlHint.textContent = AI_META[ai].url;
-    promptInput.placeholder = AI_META[ai].placeholder;
-  }
+    state.lastDetection = detection;
+    state.lastTokenisation = null;
+    state.lastRestoration = null;
+    state.lastRawAiReply = "";
+    state.sanitisedText = "";
+    state.showingRawAi = false;
 
-  function runClaudeRoundtripDemo() {
-    switchToAI("claude");
-    const simSection = document.getElementById("simulator");
-    if (simSection) {
-      simSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (p1DetectBadge) {
+      const n = detection.items.length;
+      p1DetectBadge.textContent = `${n} detected`;
+      p1DetectBadge.className = n > 0 ? "risk-pill risk-high" : "risk-pill risk-low";
     }
-    state.lastUnmaskedText = null;
-    state.justMasked = false;
-    promptInput.value = SAMPLE_LEAKS.invoice;
-    setActiveSampleButton("invoice");
-    handleMaskNow();
-    handleSendPrompt();
-    showToast("Showing full Claude round-trip: masked tokens vs. local user view.");
+    if (p2StatusBadge) {
+      p2StatusBadge.textContent = "Pending";
+      p2StatusBadge.className = "reply-pane-badge safe";
+    }
+    if (p2SanitisedBox) {
+      p2SanitisedBox.innerHTML =
+        'Click <strong>Tokenise Locally</strong> to generate the sanitised prompt.';
+    }
+    if (p3StatusBadge) {
+      p3StatusBadge.textContent = "Simulated";
+      p3StatusBadge.className = "reply-pane-badge local";
+    }
+    if (p3RestoredBox) {
+      p3RestoredBox.innerHTML =
+        "Simulated AI response and deterministic local restoration will appear here.";
+    }
+
+    renderHighlightedOriginal(text, detection.items);
+    renderVerificationBar();
   }
 
-  const seeClaudeRoundtripBtn = document.getElementById("seeClaudeRoundtripBtn");
-  if (seeClaudeRoundtripBtn) {
-    seeClaudeRoundtripBtn.addEventListener("click", runClaudeRoundtripDemo);
+  function runTokenise() {
+    if (!Engine || !demoOriginalInput) return;
+    Engine.clearVault(state.vault);
+    const res = Engine.tokenisePrompt(demoOriginalInput.value, {
+      vault: state.vault,
+      customTerms: state.blocklistTerms,
+      blocklistEnabled: state.blocklistEnabled,
+      clientNames: state.clientNames,
+    });
+    state.lastTokenisation = res;
+    state.sanitisedText = res.sanitisedText;
+    state.lastRestoration = null;
+    state.lastRawAiReply = "";
+
+    pulseBox(p2SanitisedBox);
+    if (p2SanitisedBox) {
+      p2SanitisedBox.innerHTML = res.sanitisedText
+        ? renderSanitisedHtml(res.sanitisedText)
+        : '<span style="color:var(--gray-500)">Prompt is empty.</span>';
+    }
+    if (p2StatusBadge) {
+      p2StatusBadge.textContent =
+        res.unmaskedRemaining === 0
+          ? res.maskedCount > 0
+            ? "0 Originals Sent"
+            : "Clean"
+          : "Warning";
+      p2StatusBadge.className =
+        res.unmaskedRemaining === 0 ? "reply-pane-badge safe" : "demo-tok-err";
+    }
+    renderVault();
+    renderVerificationBar();
   }
+
+  function runSimulatedAiAndRestore(mode) {
+    if (!Engine || !demoOriginalInput) return;
+    if (!state.lastTokenisation) {
+      runTokenise();
+    }
+    const scenario = DEMO_SCENARIOS[state.activeScenario] || DEMO_SCENARIOS.rahul;
+    let rawReply = scenario.buildSimReply(state.sanitisedText, state.vault);
+
+    // Optional safe failure mode demonstrations
+    const keys = [...state.vault.tokenToOriginal.keys()];
+    if (mode === "missing" && keys.length > 0) {
+      rawReply = `Dear ${keys[0]}, your request is being processed. (Other expected tokens omitted by AI.)`;
+    } else if (mode === "duplicate" && keys.length > 0) {
+      const dupTok =
+        keys.find((k) => k.startsWith("[AMOUNT_")) ||
+        keys.find((k) => k.startsWith("[INVOICE_")) ||
+        keys[0];
+      rawReply = `Confirmed ${dupTok} — repeating ${dupTok} twice in the reply summary.`;
+    } else if (mode === "modified") {
+      rawReply = `Processed for [person_1] regarding [INVOICE-1] and unknown token [PERSON_99].`;
+    }
+
+    state.lastRawAiReply = rawReply;
+    const expected = [...state.vault.tokenToOriginal.keys()];
+    const restored = Engine.restoreTokens(rawReply, state.vault, {
+      expectedTokens: expected,
+    });
+    state.lastRestoration = restored;
+    state.showingRawAi = false;
+
+    const toggleBtn = document.getElementById("simToggleRawBtn");
+    if (toggleBtn) toggleBtn.textContent = "View Raw AI";
+
+    pulseBox(p3RestoredBox);
+    if (p3RestoredBox) {
+      p3RestoredBox.innerHTML = renderRestoredHtml(restored.restoredText, restored);
+    }
+    if (p3StatusBadge) {
+      if (restored.restorationStatus === "verified") {
+        p3StatusBadge.textContent = "Verified Locally";
+        p3StatusBadge.className = "reply-pane-badge safe";
+      } else if (restored.restorationStatus === "partial_warning") {
+        p3StatusBadge.textContent = "Warning";
+        p3StatusBadge.className = "demo-tok-err";
+      } else if (restored.restorationStatus === "failed") {
+        p3StatusBadge.textContent = "Failed Safely";
+        p3StatusBadge.className = "risk-pill risk-high";
+      } else {
+        p3StatusBadge.textContent = "Simulated";
+        p3StatusBadge.className = "reply-pane-badge local";
+      }
+    }
+
+    renderVerificationBar();
+  }
+
+  function loadScenario(key, autoRun) {
+    const sc = DEMO_SCENARIOS[key];
+    if (!sc || !demoOriginalInput) return;
+    state.activeScenario = key;
+    state.clientNames = [...sc.clientNames];
+    demoOriginalInput.value = sc.prompt;
+    document.querySelectorAll("[data-demo-sample]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.demoSample === key);
+    });
+    scanOriginalLive();
+    if (autoRun) {
+      runTokenise();
+      runSimulatedAiAndRestore("normal");
+    }
+  }
+
+  // Wire 3-Panel Demo Events
+  if (demoOriginalInput) {
+    demoOriginalInput.addEventListener("input", scanOriginalLive);
+  }
+  const demoTokeniseBtn = document.getElementById("demoTokeniseBtn");
+  if (demoTokeniseBtn) {
+    demoTokeniseBtn.addEventListener("click", () => {
+      runTokenise();
+      showToast("Tokenised locally in browser RAM.");
+    });
+  }
+  const demoSendSimBtn = document.getElementById("demoSendSimBtn");
+  if (demoSendSimBtn) {
+    demoSendSimBtn.addEventListener("click", () => {
+      runSimulatedAiAndRestore("normal");
+      showToast(`Simulated ${state.activeAI} reply restored locally.`);
+    });
+  }
+  const simMissingBtn = document.getElementById("simMissingBtn");
+  if (simMissingBtn) {
+    simMissingBtn.addEventListener("click", () => runSimulatedAiAndRestore("missing"));
+  }
+  const simDupBtn = document.getElementById("simDupBtn");
+  if (simDupBtn) {
+    simDupBtn.addEventListener("click", () => runSimulatedAiAndRestore("duplicate"));
+  }
+  const simModBtn = document.getElementById("simModBtn");
+  if (simModBtn) {
+    simModBtn.addEventListener("click", () => runSimulatedAiAndRestore("modified"));
+  }
+  const simToggleRawBtn = document.getElementById("simToggleRawBtn");
+  if (simToggleRawBtn) {
+    simToggleRawBtn.addEventListener("click", () => {
+      if (!state.lastRestoration) return;
+      state.showingRawAi = !state.showingRawAi;
+      simToggleRawBtn.textContent = state.showingRawAi
+        ? "View Restored"
+        : "View Raw AI";
+      p3RestoredBox.innerHTML = renderRestoredHtml(
+        state.lastRestoration.restoredText,
+        state.lastRestoration
+      );
+    });
+  }
+  const demoCopySanBtn = document.getElementById("demoCopySanBtn");
+  if (demoCopySanBtn) {
+    demoCopySanBtn.addEventListener("click", () => {
+      if (!state.sanitisedText) runTokenise();
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(state.sanitisedText).catch(() => {});
+      }
+      showToast("Copied sanitised prompt (0 original sensitive values).");
+    });
+  }
+  const demoCopyRestoredBtn = document.getElementById("demoCopyRestoredBtn");
+  if (demoCopyRestoredBtn) {
+    demoCopyRestoredBtn.addEventListener("click", () => {
+      if (!state.lastRestoration) return;
+      if (navigator.clipboard) {
+        navigator.clipboard
+          .writeText(state.lastRestoration.restoredText)
+          .catch(() => {});
+      }
+      showToast("Copied locally restored reply.");
+    });
+  }
+  const clearDemoVaultBtn = document.getElementById("clearDemoVaultBtn");
+  if (clearDemoVaultBtn) {
+    clearDemoVaultBtn.addEventListener("click", () => {
+      Engine.clearVault(state.vault);
+      state.lastTokenisation = null;
+      state.lastRestoration = null;
+      state.sanitisedText = "";
+      renderVault();
+      scanOriginalLive();
+      showToast("Local RAM vault cleared.");
+    });
+  }
+  const demoClearBtn = document.getElementById("demoClearBtn");
+  if (demoClearBtn) {
+    demoClearBtn.addEventListener("click", () => {
+      demoOriginalInput.value = "";
+      Engine.clearVault(state.vault);
+      renderVault();
+      scanOriginalLive();
+      demoOriginalInput.focus();
+    });
+  }
+
+  document.querySelectorAll("[data-demo-sample]").forEach((btn) => {
+    btn.addEventListener("click", () => loadScenario(btn.dataset.demoSample, false));
+  });
+
+  document.querySelectorAll("[data-load-business]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.loadBusiness;
+      loadScenario(key, true);
+      const sim = document.getElementById("simulator");
+      if (sim) sim.scrollIntoView({ behavior: "smooth", block: "start" });
+      showToast("Loaded scenario into the 3-panel demo.");
+    });
+  });
+
+  document.querySelectorAll("[data-demo-ai]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      state.activeAI = tab.dataset.demoAi;
+      document.querySelectorAll("[data-demo-ai]").forEach((t) => {
+        const active = t.dataset.demoAi === state.activeAI;
+        t.classList.toggle("active", active);
+        t.setAttribute("aria-selected", String(active));
+        t.style.color = active ? "#0f172a" : "#e2e8f0";
+      });
+    });
+  });
+
   const tryClaudeInSimBtn = document.getElementById("tryClaudeInSimBtn");
   if (tryClaudeInSimBtn) {
-    tryClaudeInSimBtn.addEventListener("click", runClaudeRoundtripDemo);
-  }
-
-  function setActiveSampleButton(sampleKey) {
-    state.activeSample = sampleKey;
-    document.querySelectorAll(".sample-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.sample === sampleKey);
+    tryClaudeInSimBtn.addEventListener("click", () => {
+      state.activeAI = "Claude";
+      document.querySelectorAll("[data-demo-ai]").forEach((t) => {
+        const active = t.dataset.demoAi === "Claude";
+        t.classList.toggle("active", active);
+        t.setAttribute("aria-selected", String(active));
+        t.style.color = active ? "#0f172a" : "#e2e8f0";
+      });
+      loadScenario("rahul", true);
+      const sim = document.getElementById("simulator");
+      if (sim) sim.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   }
-
-  // Sample buttons
-  document.querySelectorAll(".sample-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const key = btn.dataset.sample;
-      if (!SAMPLE_LEAKS[key]) return;
-      state.lastUnmaskedText = null;
-      state.justMasked = false;
-      promptInput.value = SAMPLE_LEAKS[key];
-      setActiveSampleButton(key);
-      scanAndUpdate();
-      promptInput.focus();
-    });
-  });
-
-  sampleClearBtn.addEventListener("click", () => {
-    promptInput.value = "";
-    state.lastUnmaskedText = null;
-    state.justMasked = false;
-    setActiveSampleButton(null);
-    scanAndUpdate();
-    promptInput.focus();
-  });
-
-  promptInput.addEventListener("input", () => {
-    if (state.justMasked) {
-      state.justMasked = false;
-    }
-    scanAndUpdate();
-  });
-
-  promptInput.addEventListener("keydown", (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-      e.preventDefault();
-      handleSendPrompt();
-    }
-  });
-
-  sendPromptBtn.addEventListener("click", handleSendPrompt);
-
-  // Mock AI Tab switcher
-  document.querySelectorAll(".ai-tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      switchToAI(tab.dataset.ai);
-      scanAndUpdate();
-    });
-  });
 
   // Custom Company Blocklist CRUD
   function renderBlocklistTags() {
+    if (!blocklistTags) return;
     if (state.blocklistTerms.length === 0) {
       blocklistTags.innerHTML =
         '<span style="font-size:12px;color:var(--gray-500)">No custom terms added.</span>';
@@ -719,43 +641,54 @@
 
     blocklistTags.querySelectorAll(".tag-remove-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const idx = Number(btn.dataset.index);
-        state.blocklistTerms.splice(idx, 1);
+        state.blocklistTerms.splice(Number(btn.dataset.index), 1);
         renderBlocklistTags();
-        scanAndUpdate();
+        scanOriginalLive();
       });
     });
   }
 
-  blocklistToggle.addEventListener("change", () => {
-    state.blocklistEnabled = blocklistToggle.checked;
-    blocklistControls.classList.toggle("disabled", !state.blocklistEnabled);
-    scanAndUpdate();
-    showToast(
-      state.blocklistEnabled
-        ? "Custom Company Blocklist enabled."
-        : "Custom Company Blocklist paused."
-    );
-  });
+  if (blocklistToggle) {
+    blocklistToggle.addEventListener("change", () => {
+      state.blocklistEnabled = blocklistToggle.checked;
+      if (blocklistControls) {
+        blocklistControls.classList.toggle("disabled", !state.blocklistEnabled);
+      }
+      scanOriginalLive();
+      showToast(
+        state.blocklistEnabled
+          ? "Custom Company Blocklist enabled."
+          : "Custom Company Blocklist paused."
+      );
+    });
+  }
 
-  blocklistForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const term = blocklistInput.value.trim();
-    if (!term) return;
-    const exists = state.blocklistTerms.some(
-      (t) => t.toLowerCase() === term.toLowerCase()
-    );
-    if (exists) {
-      showToast(`"${term}" is already in your blocklist.`);
+  if (blocklistForm) {
+    blocklistForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const term = blocklistInput.value.trim();
+      if (!term) return;
+      if (
+        state.blocklistTerms.some(
+          (t) => t.toLowerCase() === term.toLowerCase()
+        )
+      ) {
+        showToast(`"${term}" is already in your blocklist.`);
+        blocklistInput.value = "";
+        return;
+      }
+      state.blocklistTerms.push(term);
       blocklistInput.value = "";
-      return;
-    }
-    state.blocklistTerms.push(term);
-    blocklistInput.value = "";
-    renderBlocklistTags();
-    scanAndUpdate();
-    showToast(`Added "${term}" to local blocklist.`);
-  });
+      renderBlocklistTags();
+      scanOriginalLive();
+      showToast(`Added "${term}" to local blocklist.`);
+    });
+  }
+
+  // Initial load with Rahul example fully demonstrated across all 3 panels!
+  renderBlocklistTags();
+  loadScenario("rahul", true);
+
 
   // Pricing Billing Toggle
   const billingToggle = document.getElementById("billingToggle");
@@ -1003,10 +936,7 @@
     link.addEventListener("click", closeMobileDrawer);
   });
 
-  // Initial Render
-  renderBlocklistTags();
-  updateCounterDisplay(false);
-  scanAndUpdate();
+  // Initial Render handled by loadScenario("rahul", true) above
 })();
 
 /* ==========================================================================
