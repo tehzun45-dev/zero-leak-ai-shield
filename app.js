@@ -946,8 +946,9 @@
 (function () {
   "use strict";
 
+  const controlPlaneEl = document.getElementById("controlPlane");
   const capGrid = document.getElementById("capabilitiesGrid");
-  if (!capGrid) return;
+  if (!controlPlaneEl) return;
 
   function esc(str) {
     return String(str)
@@ -1313,8 +1314,9 @@
     });
   }
 
-  // Render 16 Capability Cards
+  // Render Capability Cards (no-op if #capabilitiesGrid is omitted)
   function renderCapabilities() {
+    if (!capGrid) return;
     capGrid.innerHTML = CAPABILITIES.map((c) => {
       const hidden = cpState.activeFilter !== "all" && c.cat !== cpState.activeFilter;
       const pillCls = c.mode.includes("Local") || c.mode.includes("No-Policy") ? "cap-mode-pill local" : "cap-mode-pill";
