@@ -3723,6 +3723,215 @@ a {
   margin-top: auto;
 }
 
+/* Industry Policy Packs — preview packs on the shared detection engine */
+.section-divided {
+  border-top: 1px solid var(--gray-200);
+}
+
+.policy-pack-header {
+  max-width: 760px;
+  margin-bottom: 32px;
+}
+
+.section-header p.policy-pack-kicker {
+  margin-top: 18px;
+  margin-bottom: 0;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--gray-900);
+  line-height: 1.4;
+}
+
+.policy-pack-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0 0 28px;
+}
+
+.policy-pack-card {
+  background-color: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  padding: 18px 16px 16px;
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.policy-pack-card:hover {
+  border-color: var(--gray-300);
+  box-shadow: var(--shadow-md);
+}
+
+.policy-pack-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.policy-pack-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background-color: var(--navy-900);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.policy-pack-card .roadmap-pill {
+  margin-left: 0;
+  flex-shrink: 0;
+}
+
+.policy-pack-card h3 {
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--gray-900);
+  line-height: 1.3;
+}
+
+.policy-pack-card p {
+  font-size: 13px;
+  color: var(--gray-600);
+  line-height: 1.5;
+}
+
+.policy-pack-support {
+  max-width: 760px;
+  margin: 0 auto;
+  text-align: center;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--gray-700);
+}
+
+.policy-pack-support strong {
+  font-weight: 700;
+  color: var(--gray-900);
+}
+
+.policy-pack-keep {
+  white-space: nowrap;
+}
+
+.policy-status-row {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 22px 0 18px;
+}
+
+.policy-status-row li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--gray-700);
+  background-color: var(--gray-50);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-full);
+  padding: 6px 12px 6px 8px;
+}
+
+.policy-status-row .roadmap-pill {
+  margin-left: 0;
+}
+
+.policy-pack-more-wrap {
+  text-align: center;
+  margin: 0 0 22px;
+}
+
+.policy-pack-more {
+  display: inline;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--accent-dark);
+}
+
+.policy-pack-more svg {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: 4px;
+  vertical-align: -2px;
+}
+
+.policy-pack-more:hover {
+  text-decoration: underline;
+}
+
+.policy-engine-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  margin: 0;
+  padding: 16px 20px;
+  border-radius: var(--radius-lg);
+  background-color: var(--navy-900);
+  color: #e2e8f0;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.45;
+}
+
+.policy-engine-strip svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+@media (max-width: 1100px) {
+  .policy-pack-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .policy-pack-card {
+    grid-column: span 2;
+  }
+
+  .policy-pack-card:nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+
+  .policy-pack-card:nth-child(5) {
+    grid-column: 4 / span 2;
+  }
+}
+
+@media (max-width: 720px) {
+  .policy-pack-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .policy-pack-card,
+  .policy-pack-card:nth-child(4),
+  .policy-pack-card:nth-child(5) {
+    grid-column: auto;
+  }
+
+  .policy-engine-strip {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
+
 /* Strengthened 3-Panel Interactive Demo */
 .demo-3panel-shell {
   background-color: var(--white);
@@ -3970,10 +4179,22 @@ a {
   border: 1px solid #cbd5e1;
 }
 
+.roadmap-pill.preview {
+  background-color: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+
 .pricing-card.featured .roadmap-pill.planned {
   background-color: rgba(255, 255, 255, 0.1);
   color: #cbd5e1;
   border-color: rgba(255, 255, 255, 0.18);
+}
+
+.pricing-card.featured .roadmap-pill.preview {
+  background-color: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.4);
 }
 
 .pricing-card.featured .roadmap-pill.now {
